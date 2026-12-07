@@ -132,7 +132,7 @@ export default function LandingRoute({ onEnter, onLogin }: { onEnter: () => void
 
       <footer className="bg-card py-8 text-center text-sm text-muted-foreground">
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4">
-          <a href="https://lifeos.ghassan.online/" target="_blank" rel="noopener noreferrer" className="py-1 transition-colors hover:text-foreground">
+          <a href="https://lifeos.ghassan.app/" target="_blank" rel="noopener noreferrer" className="py-1 transition-colors hover:text-foreground">
             جزء من مشروع lifeOS
           </a>
           <a href="https://github.com/ghassanelgendy/sakina" target="_blank" rel="noopener noreferrer" className="py-1 transition-colors hover:text-foreground">

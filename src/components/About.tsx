@@ -1,6 +1,6 @@
 import { X, Github, Layers, BookOpenText, Volume2, Sparkles } from 'lucide-react';
 
-const LIFEOS_URL = 'https://lifeos.ghassan.online/';
+const LIFEOS_URL = 'https://lifeos.ghassan.app/';
 const GITHUB_USER_URL = 'https://github.com/ghassanelgendy';
 const GITHUB_REPO_URL = 'https://github.com/ghassanelgendy/sakina';
 
@@ -39,7 +39,7 @@ export function About({ onClose }: { onClose: () => void }) {
           >
             <Layers size={16} className="text-primary shrink-0" />
             <span className="flex-1">سكينة مبنية كجزء مستقل من مشروع lifeOS الشخصي</span>
-            <span className="text-xs text-primary shrink-0 tabular-nums ltr:direction-ltr">lifeos.ghassan.online</span>
+            <span className="text-xs text-primary shrink-0 tabular-nums ltr:direction-ltr">lifeos.ghassan.app</span>
           </a>
         </div>
 

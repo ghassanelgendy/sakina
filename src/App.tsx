@@ -228,7 +228,7 @@ export default function App() {
         <div className="mb-3 font-arabic-title text-base font-bold text-foreground">سكينة</div>
         <div className="flex items-center justify-center gap-x-5 gap-y-2 flex-wrap px-4">
           <a
-            href="https://lifeos.ghassan.online/"
+            href="https://lifeos.ghassan.app/"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 py-1 hover:text-foreground transition-colors"

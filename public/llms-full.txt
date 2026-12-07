@@ -5,7 +5,7 @@
 - Live App: https://sakina-lyart.vercel.app/
 - Source Code: https://github.com/ghassanelgendy/sakina
 - Author: Ghassan (https://github.com/ghassanelgendy)
-- Parent Project: Extracted from lifeOS (https://lifeos.ghassan.online/)
+- Parent Project: Extracted from lifeOS (https://lifeos.ghassan.app/)
 
 ---
 

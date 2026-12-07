@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-A free, open-source, offline-first web app for reading, memorizing and reviewing the Quran, plus daily Azkar tracking with a digital tasbih counter — extracted from [lifeOS](https://lifeos.ghassan.online/), a personal productivity project by [@ghassanelgendy](https://github.com/ghassanelgendy), into its own standalone app.
+A free, open-source, offline-first web app for reading, memorizing and reviewing the Quran, plus daily Azkar tracking with a digital tasbih counter — extracted from [lifeOS](https://lifeos.ghassan.app/), a personal productivity project by [@ghassanelgendy](https://github.com/ghassanelgendy), into its own standalone app.
 
 Live app: **https://sakina-lyart.vercel.app/**
 
@@ -88,7 +88,7 @@ This copies the newest 20 tracks into `/var/mobile/Media/TelegramAudio` on the p
 
 Sakina is a personal, non-commercial, open-source project — not affiliated with any company.
 
-- **Part of [lifeOS](https://lifeos.ghassan.online/)** — Sakina was extracted from lifeOS, a personal productivity project, into its own standalone app.
+- **Part of [lifeOS](https://lifeos.ghassan.app/)** — Sakina was extracted from lifeOS, a personal productivity project, into its own standalone app.
 - **Built by** [Ghassan](https://github.com/ghassanelgendy) — [source code](https://github.com/ghassanelgendy/sakina).
 - **Quran text (Uthmani script, Hafs recitation) and Tafsir Al-Muyassar** — [alquran.cloud](https://alquran.cloud) API.
 - **Recitation audio** — [everyayah.com](https://everyayah.com).
