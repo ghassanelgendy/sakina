@@ -160,24 +160,75 @@ export function UnifiedAudioBar() {
   const nextQuranAyah = useAudioStore((s) => s.nextQuranAyah);
   const prevQuranAyah = useAudioStore((s) => s.prevQuranAyah);
 
-  // Animated mount/unmount state for the enhanced Quran options card
+  // Animated mount/unmount state + pull-down-to-close gesture for the enhanced Quran options card
   const [sheetMounted, setSheetMounted] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const sheetBodyRef = useRef<HTMLDivElement | null>(null);
+  const touchStartYRef = useRef<number | null>(null);
+  const touchStartTimeRef = useRef<number>(0);
+  const dragFromBodyRef = useRef<boolean>(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const openOptionsSheet = () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    setSheetDragY(0);
+    setIsDraggingSheet(false);
     setSheetMounted(true);
     setSheetOpen(true);
   };
 
   const closeOptionsSheet = () => {
+    setIsDraggingSheet(false);
+    setSheetDragY(0);
     setSheetOpen(false);
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
       setSheetMounted(false);
     }, 200);
+  };
+
+  const handleSheetTouchStart = (e: React.TouchEvent, fromBody: boolean) => {
+    if (e.touches.length !== 1) return;
+    if (fromBody && sheetBodyRef.current && sheetBodyRef.current.scrollTop > 2) {
+      touchStartYRef.current = null;
+      return;
+    }
+    dragFromBodyRef.current = fromBody;
+    touchStartYRef.current = e.touches[0].clientY;
+    touchStartTimeRef.current = Date.now();
+  };
+
+  const handleSheetTouchMove = (e: React.TouchEvent) => {
+    if (touchStartYRef.current === null || e.touches.length !== 1) return;
+    const deltaY = e.touches[0].clientY - touchStartYRef.current;
+    if (deltaY <= 0) {
+      if (isDraggingSheet) setSheetDragY(0);
+      return;
+    }
+    if (dragFromBodyRef.current && sheetBodyRef.current && sheetBodyRef.current.scrollTop > 2) {
+      touchStartYRef.current = null;
+      setIsDraggingSheet(false);
+      setSheetDragY(0);
+      return;
+    }
+    setIsDraggingSheet(true);
+    setSheetDragY(deltaY);
+  };
+
+  const handleSheetTouchEnd = () => {
+    if (touchStartYRef.current === null) return;
+    const elapsed = Date.now() - touchStartTimeRef.current;
+    const shouldClose = sheetDragY > 85 || (sheetDragY > 40 && elapsed < 220);
+    touchStartYRef.current = null;
+    if (shouldClose) {
+      closeOptionsSheet();
+    } else {
+      setIsDraggingSheet(false);
+      setSheetDragY(0);
+    }
   };
 
   useEffect(() => {
@@ -814,14 +865,27 @@ export function UnifiedAudioBar() {
             aria-modal="true"
             aria-label={isReadingMode ? 'إعدادات القراءة والتتبع الصوتي' : 'إعدادات الاستماع والتكرار'}
             onClick={(e) => e.stopPropagation()}
+            style={
+              isDraggingSheet || sheetDragY > 0
+                ? {
+                    transform: `translate3d(0, ${sheetDragY}px, 0)`,
+                    transition: isDraggingSheet ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }
+                : undefined
+            }
             className={cn(
               'flex w-full max-w-md flex-col rounded-t-3xl sm:rounded-3xl bg-popover border border-border text-right text-popover-foreground max-h-[88dvh] overflow-hidden font-arabic-title',
-              sheetOpen ? 'sheet-card-open' : 'sheet-card-closed',
+              !isDraggingSheet && sheetDragY === 0 && (sheetOpen ? 'sheet-card-open' : 'sheet-card-closed'),
             )}
           >
-            {/* Card Header */}
-            <div className="shrink-0 px-5 pt-3.5 pb-3.5 border-b border-border space-y-3">
-              <div className="mx-auto h-1 w-10 rounded-full bg-border sm:hidden" />
+            {/* Card Header — pull down anywhere here on mobile to dismiss */}
+            <div
+              onTouchStart={(e) => handleSheetTouchStart(e, false)}
+              onTouchMove={handleSheetTouchMove}
+              onTouchEnd={handleSheetTouchEnd}
+              className="shrink-0 px-5 pt-3.5 pb-3.5 border-b border-border space-y-3 touch-none"
+            >
+              <div className="mx-auto h-1.5 w-11 rounded-full bg-muted-foreground/30 sm:hidden" />
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-bold text-foreground truncate">
@@ -845,7 +909,13 @@ export function UnifiedAudioBar() {
             </div>
 
             {/* Card Body — Strictly Reading Settings OR Listening Settings */}
-            <div className="overflow-y-auto px-5 py-4 space-y-5 sheet-stagger">
+            <div
+              ref={sheetBodyRef}
+              onTouchStart={(e) => handleSheetTouchStart(e, true)}
+              onTouchMove={handleSheetTouchMove}
+              onTouchEnd={handleSheetTouchEnd}
+              className="overflow-y-auto px-5 py-4 space-y-5 sheet-stagger"
+            >
               {isReadingMode && quranVoiceState ? (
                 /* ================= READING SETTINGS ONLY ================= */
                 <>

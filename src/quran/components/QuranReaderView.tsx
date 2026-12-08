@@ -662,9 +662,10 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     }
   }, [effectiveSurah.id, surahNumber, onSelectSurah]);
 
-  // Auto-scroll active ayah into center view (skipped when a page-nav scroll is pending below)
+  // Auto-scroll active ayah into center view only while audio is actively playing
+  // (never yank the reader down to a mid-page surah start when turning pages manually).
   useEffect(() => {
-    if (!currentAyahIndex || pageLoading || pendingScrollDirRef.current) return;
+    if (!isAudioPlaying || !currentAyahIndex || pageLoading || pendingScrollDirRef.current) return;
     const timer = setTimeout(() => {
       const el = document.getElementById(`ayah-${effectiveSurah.id}-${currentAyahIndex}`) ||
                  document.getElementById(`ayah-${surahNumber}-${currentAyahIndex}`) ||
@@ -674,7 +675,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [currentAyahIndex, activePage, pageLoading, effectiveSurah.id, surahNumber]);
+  }, [isAudioPlaying, currentAyahIndex, activePage, pageLoading, effectiveSurah.id, surahNumber]);
 
   // Consume the pending page-nav scroll direction once the new page's content has rendered
   useEffect(() => {
@@ -733,9 +734,9 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   const handlePageChange = (newPage: number) => {
     const clampedPage = Math.min(604, Math.max(1, newPage));
-    // Moving forward lands at the top of the new page; moving backward lands at its bottom
-    // (mirrors flipping through a physical mushaf — resuming where you left off).
-    pendingScrollDirRef.current = clampedPage > activePage ? 'top' : clampedPage < activePage ? 'bottom' : null;
+    // Always land cleanly at the top of the newly opened page so the reader continues
+    // from its first line (even if a new surah begins partway down the page).
+    pendingScrollDirRef.current = clampedPage !== activePage ? 'top' : null;
     // Flip pageLoading true in the SAME render as activePage so the scroll effects below
     // never fire against the outgoing page's stale DOM before the new page's verses load.
     setPageLoading(true);
