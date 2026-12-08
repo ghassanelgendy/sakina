@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/tilawa/:path*",
+      "destination": "https://tilawa.dev/v1/:path*"
+    },
+    {
       "source": "/(quran|azkar|audio|auth|guide|about)",
       "destination": "/"
     }

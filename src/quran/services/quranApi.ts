@@ -1,4 +1,5 @@
 import { Ayah } from '../types/quran';
+import { SURAHS } from './quranData';
 import { idbGetQuranPage, idbSetQuranPage, idbSetQuranPagesBatch, idbCountQuranPages } from '../../lib/indexedDb';
 
 const TOTAL_MUSHAF_PAGES = 604;
@@ -238,4 +239,46 @@ export function getAyahAudioUrl(reciterSubfolder: string, surahNumber: number, a
   const surahStr = String(surahNumber).padStart(3, '0');
   const ayahStr = String(ayahInSurah).padStart(3, '0');
   return `https://everyayah.com/data/${reciterSubfolder}/${surahStr}${ayahStr}.mp3`;
+}
+
+/**
+ * Resolves the exact 1..604 Mushaf page for a given (surahNumber, ayahInSurah).
+ * Checks in-memory cache and IndexedDB first (100% offline), then falls back to fetching the surah.
+ */
+export async function findPageForAyah(surahNumber: number, ayahInSurah: number): Promise<number> {
+  const meta = SURAHS.find((s) => s.id === surahNumber);
+  const fallbackPage = meta?.pageStart ?? 1;
+
+  // 1. Check in-memory surah cache
+  const cachedSurah = verseCache.get(surahNumber);
+  const hit = cachedSurah?.find((a) => a.numberInSurah === ayahInSurah);
+  if (hit?.page) return hit.page;
+
+  // 2. Scan the surah's Mushaf page span in memory / IDB (works offline)
+  if (meta) {
+    const nextMeta = SURAHS.find((s) => s.id === surahNumber + 1);
+    const startP = meta.pageStart;
+    const endP = nextMeta ? Math.min(604, nextMeta.pageStart) : 604;
+    if (startP === endP) return startP;
+
+    for (let p = startP; p <= endP; p++) {
+      let ayahs = pageCache.get(p) ?? null;
+      if (!ayahs) {
+        ayahs = await getPageFromIdb(p);
+        if (ayahs && ayahs.length > 0) pageCache.set(p, ayahs);
+      }
+      if (ayahs?.some((a) => a.surahNumber === surahNumber && a.numberInSurah === ayahInSurah)) {
+        return p;
+      }
+    }
+  }
+
+  // 3. Online fallback: fetch surah verses
+  try {
+    const ayahs = await fetchSurahVerses(surahNumber);
+    const found = ayahs.find((a) => a.numberInSurah === ayahInSurah);
+    if (found?.page) return found.page;
+  } catch {}
+
+  return fallbackPage;
 }

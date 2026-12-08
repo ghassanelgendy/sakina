@@ -52,6 +52,8 @@ export interface RepeatSettings {
   autoAdvance: boolean;
   blindMode: boolean;
   cumulativeMemorizationMode?: boolean; // 3x verse -> closed eyes -> play from surah start to current verse -> next verse
+  /** Move to the next surah when the current one finishes. */
+  continueToNextSurah?: boolean;
 }
 
 export interface MutashabihItem {

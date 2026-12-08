@@ -408,6 +408,78 @@ html.light {
   background: color-mix(in srgb, var(--color-primary) 7%, transparent);
 }
 
+/* ---------- Live Voice Word-by-Word Mushaf (Qalam Ink-Flow & Parchment Veil) ----------
+   No glowing pills, no blur blobs, no layout shift. Words live directly in the
+   calligraphic flow and settle into ink right-to-left as the reader recites. */
+@keyframes qalam-ink-in {
+  from {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0.25;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.qalam-word {
+  display: inline;
+  position: relative;
+  border-radius: 0.22em;
+  padding-inline: 0.06em;
+  transition: color 220ms var(--ease-quiet), opacity 220ms var(--ease-quiet),
+    background-color 220ms var(--ease-quiet), box-shadow 220ms var(--ease-quiet);
+}
+
+/* Qalam Ink-Flow mode: upcoming words quiet, recited words full ink, active word underscored by a reed stroke */
+.qalam-word-upcoming {
+  opacity: 0.46;
+}
+.qalam-word-recited {
+  opacity: 1;
+  color: var(--color-foreground);
+}
+.qalam-word-active {
+  opacity: 1;
+  color: var(--color-foreground);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  box-shadow: inset 0 -0.14em 0 0 var(--color-primary);
+}
+
+/* Parchment Veil (Hifdh Reveal) mode: unrecited words are un-inked scribe lines; reciting inks them RTL */
+.qalam-word-veiled {
+  color: transparent;
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--color-foreground) 24%, transparent);
+  cursor: pointer;
+  user-select: none;
+}
+.qalam-word-veiled:hover {
+  border-bottom-color: color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.qalam-word-peeked {
+  color: color-mix(in srgb, var(--color-foreground) 68%, transparent);
+  border-bottom: 1.5px dotted var(--sk-gold);
+}
+.qalam-word-revealed {
+  color: var(--color-foreground);
+  animation: qalam-ink-in 260ms var(--ease-quiet) both;
+}
+
+/* Traditional Mushaf correction marks (no neon badges) */
+.qalam-word-mistake-confirmed {
+  color: var(--color-destructive);
+  background: color-mix(in srgb, var(--color-destructive) 12%, transparent);
+  box-shadow: inset 0 -0.14em 0 0 var(--color-destructive);
+}
+.qalam-word-mistake-suspected {
+  background: color-mix(in srgb, var(--sk-gold) 18%, transparent);
+  box-shadow: inset 0 -0.12em 0 0 var(--sk-gold);
+}
+.qalam-word-mistake-resolved {
+  color: var(--color-foreground);
+  border-bottom: 1.5px dotted var(--color-primary);
+}
+
 /* Soft, quick press feedback on anything tappable */
 button,
 [role='button'],

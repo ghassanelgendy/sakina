@@ -75,8 +75,20 @@ export default defineConfig({
       },
     }),
   ],
+  optimizeDeps: {
+    // ONNX Runtime loads its own .wasm modules at runtime; pre-bundling breaks the URLs.
+    exclude: ['onnxruntime-web', '@tilawa/core'],
+  },
   server: {
     port: 5174,
+    proxy: {
+      // Mirrors the `/tilawa` rewrite in vercel.json (Quran recitation model downloads).
+      '/tilawa': {
+        target: 'https://tilawa.dev',
+        changeOrigin: true,
+        rewrite: (p: string) => p.replace(/^\/tilawa/, '/v1'),
+      },
+    },
   },
   build: {
     rollupOptions: {

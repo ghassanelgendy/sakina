@@ -33,10 +33,19 @@ import {
   Columns2,
   WifiOff,
 } from 'lucide-react';
-import { Ayah, RepeatSettings, RatingGrade, MemorizationStatus } from '../types/quran';
-import { fetchSurahVerses, fetchPageVerses } from '../services/quranApi';
-import { SURAHS } from '../services/quranData';
+import { Ayah, RepeatSettings, RatingGrade, MemorizationStatus, Reciter, SheikhHalqahNote } from '../types/quran';
+import { fetchSurahVerses, fetchPageVerses, findPageForAyah } from '../services/quranApi';
+import { SURAHS, RECITERS } from '../services/quranData';
 import { BlindModeOverlay } from './BlindModeOverlay';
+import { MushafModeBar, type MushafExperienceMode } from './MushafModeBar';
+import { useTilawaReading } from '../hooks/useTilawaReading';
+import {
+  formatTilawaErrorClass,
+  isSameWord,
+  isWordBeforeOrEqual,
+  splitAyahWords,
+  type WordRef,
+} from '../../lib/tilawaRecitation';
 
 const getSurahForPage = (page: number) => {
   let found = SURAHS[0];
@@ -242,9 +251,15 @@ interface QuranReaderViewProps {
 
   // Audio controls & settings
   onTogglePlayPause?: () => void;
+  onPauseAudio?: () => void;
   onNextAyah?: () => void;
   onPrevAyah?: () => void;
+  reciter?: Reciter;
+  onSelectReciter?: (reciter: Reciter) => void;
   reciterName?: string;
+  sleepMinutes?: number;
+  onOpenPlayerSheet?: () => void;
+  onCreateHalqahNote?: (note: SheikhHalqahNote) => void;
 
   // Full-screen "reading/mutala'a" mode — lifted to parent so the audio player bar
   // can collapse into its small state while full-screen reading is active.
@@ -281,9 +296,15 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   onOpenHalqahNote,
   onBookmarkAyah,
   onTogglePlayPause,
+  onPauseAudio,
   onNextAyah,
   onPrevAyah,
+  reciter = RECITERS[0],
+  onSelectReciter,
   reciterName,
+  sleepMinutes = 0,
+  onOpenPlayerSheet,
+  onCreateHalqahNote,
   isFullscreen: isFullscreenProp,
   onFullscreenChange,
 }) => {
@@ -865,8 +886,247 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     );
   }, [pickerSearch]);
 
+  // Two-mode Mushaf switcher: Reading (live voice tracking) vs Listening (audio recitation)
+  const [mushafMode, setMushafMode] = useState<MushafExperienceMode>(() => {
+    try {
+      const saved = localStorage.getItem('sakina_mushaf_mode_v1');
+      if (saved === 'reading' || saved === 'listening') return saved;
+    } catch {}
+    return 'reading';
+  });
+  const [voiceNoteSaved, setVoiceNoteSaved] = useState(false);
+
+  const pageVersesRef = useRef<Ayah[]>(pageVerses);
+  pageVersesRef.current = pageVerses;
+  const activePageRef = useRef<number>(activePage);
+  activePageRef.current = activePage;
+  const pendingJumpRef = useRef<string | null>(null);
+  const lastScrolledWordRef = useRef<string | null>(null);
+
+  const tilawa = useTilawaReading({
+    surahNumber,
+    startAyah,
+    endAyah,
+    onWordDetected: (word: WordRef) => {
+      // Sync selected surah if reader jumped to another surah in free recitation
+      if (word.surah !== surahNumber) {
+        onSelectSurah(word.surah);
+      }
+
+      // Auto-locate & auto-turn page whenever the recited ayah is not on the visible Mushaf page
+      const onCurrentPage = pageVersesRef.current.some(
+        (a) => a.surahNumber === word.surah && a.numberInSurah === word.ayah,
+      );
+      if (!onCurrentPage) {
+        const jumpKey = `${word.surah}:${word.ayah}`;
+        if (pendingJumpRef.current !== jumpKey) {
+          pendingJumpRef.current = jumpKey;
+          void findPageForAyah(word.surah, word.ayah).then((targetPage) => {
+            if (targetPage && targetPage !== activePageRef.current) {
+              handlePageChange(targetPage);
+            }
+          });
+        }
+      } else {
+        pendingJumpRef.current = null;
+      }
+    },
+  });
+
+  // Smoothly keep the active spoken word centered in view without jitter
+  useEffect(() => {
+    if (!tilawa.currentWord || tilawa.status !== 'listening') return;
+    const key = `${tilawa.currentWord.surah}-${tilawa.currentWord.ayah}-${tilawa.currentWord.word}`;
+    if (lastScrolledWordRef.current === key) return;
+    const elId = isFullscreen ? `fs-qalam-word-${key}` : `qalam-word-${key}`;
+    const el = document.getElementById(elId);
+    if (el) {
+      lastScrolledWordRef.current = key;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+  }, [tilawa.currentWord, tilawa.status, pageVerses, isFullscreen]);
+
+  const handleMushafModeChange = (next: MushafExperienceMode) => {
+    setMushafMode(next);
+    try {
+      localStorage.setItem('sakina_mushaf_mode_v1', next);
+    } catch {}
+    if (next === 'listening' && tilawa.status !== 'idle') {
+      void tilawa.stop();
+    } else if (next === 'reading' && isAudioPlaying) {
+      onPauseAudio?.();
+    }
+  };
+
+  const handleStartVoice = () => {
+    setVoiceNoteSaved(false);
+    if (isAudioPlaying) onPauseAudio?.();
+    void tilawa.start();
+  };
+
+  const findWordText = (loc: WordRef): string | null => {
+    const ayah =
+      pageVerses.find((v) => v.surahNumber === loc.surah && v.numberInSurah === loc.ayah) ??
+      verses.find((v) => v.surahNumber === loc.surah && v.numberInSurah === loc.ayah);
+    if (!ayah) return null;
+    return splitAyahWords(ayah.textUthmani).find((t) => t.index === loc.word)?.text ?? null;
+  };
+
+  const handleSaveVoiceNote = () => {
+    if (!onCreateHalqahNote) return;
+    const confirmedOnly = tilawa.mistakes.filter((m) => m.state === 'confirmed');
+    const rating: SheikhHalqahNote['rating'] =
+      confirmedOnly.length === 0
+        ? 'mumtaz'
+        : confirmedOnly.length <= 2
+          ? 'jayyid_jiddan'
+          : confirmedOnly.length <= 5
+            ? 'jayyid'
+            : 'yahatadj_tathbeet';
+    const lines =
+      confirmedOnly.length === 0
+        ? 'تلاوة متقنة بدون أخطاء عبر التتبع الصوتي المباشر.'
+        : confirmedOnly
+            .map((m) => {
+              const wordText = findWordText(m.location);
+              return `- آية ${m.location.ayah}${wordText ? ` («${wordText}»)` : ''}: ${formatTilawaErrorClass(m.errorClass)}`;
+            })
+            .join('\n');
+
+    onCreateHalqahNote({
+      id: `tilawa-${Date.now()}`,
+      surahName: effectiveSurah.name,
+      ayahRange:
+        tilawa.scope === 'memorization'
+          ? `${startAyah} - ${endAyah}`
+          : tilawa.currentWord
+            ? `${tilawa.currentWord.ayah}`
+            : '1',
+      date: new Date().toISOString(),
+      rating,
+      mistakesNote: lines,
+    });
+    setVoiceNoteSaved(true);
+  };
+
+  const isVoiceWordTrackingActive =
+    mushafMode === 'reading' &&
+    (tilawa.status === 'listening' || tilawa.currentWord !== null || tilawa.wordStyle === 'veil');
+
+  const renderVoiceTrackedAyah = (ayah: Ayah, prefix: 'qalam-word' | 'fs-qalam-word') => {
+    const tokens = splitAyahWords(ayah.textUthmani);
+    return tokens.map((tok) => {
+      const ref: WordRef = {
+        surah: ayah.surahNumber,
+        ayah: ayah.numberInSurah,
+        word: tok.index,
+      };
+      const key = `${ref.surah}:${ref.ayah}:${ref.word}`;
+      const domId = `${prefix}-${ref.surah}-${ref.ayah}-${ref.word}`;
+      const mistake = tilawa.mistakeByWordKey.get(key);
+      const isCurrent = isSameWord(ref, tilawa.currentWord);
+      const isRecited =
+        tilawa.furthestWord !== null &&
+        tilawa.furthestWord.surah === ref.surah &&
+        isWordBeforeOrEqual(ref, tilawa.furthestWord);
+      const isPeeked = tilawa.peekedWords.has(key);
+
+      let stateClass = '';
+      let isVeiled = false;
+
+      if (mistake?.state === 'confirmed') {
+        stateClass = 'qalam-word-mistake-confirmed';
+      } else if (mistake?.state === 'suspected') {
+        stateClass = 'qalam-word-mistake-suspected';
+      } else if (mistake?.state === 'resolved') {
+        stateClass = 'qalam-word-mistake-resolved';
+      } else if (tilawa.wordStyle === 'veil') {
+        if (isCurrent) {
+          stateClass = 'qalam-word-active qalam-word-revealed';
+        } else if (isRecited) {
+          stateClass = 'qalam-word-revealed';
+        } else if (isPeeked) {
+          stateClass = 'qalam-word-peeked';
+        } else {
+          stateClass = 'qalam-word-veiled';
+          isVeiled = true;
+        }
+      } else {
+        // Qalam Ink-Flow style
+        if (isCurrent) {
+          stateClass = 'qalam-word-active';
+        } else if (isRecited) {
+          stateClass = 'qalam-word-recited';
+        } else if (tilawa.status === 'listening' || tilawa.currentWord !== null) {
+          stateClass = 'qalam-word-upcoming';
+        }
+      }
+
+      return (
+        <React.Fragment key={key}>
+          <span
+            id={domId}
+            onClick={(e) => {
+              if (!isVeiled) return;
+              e.stopPropagation();
+              tilawa.peekWord(key);
+            }}
+            title={isVeiled ? 'اضغط لإظهار الكلمة' : undefined}
+            className={`qalam-word ${stateClass}`}
+          >
+            {tok.text}
+          </span>{' '}
+        </React.Fragment>
+      );
+    });
+  };
+
   return (
     <div dir="rtl" className="mt-1 sm:mt-2 space-y-3 font-arabic-body text-right">
+      {/* 0. Two-Mode Mushaf Bar: Reading (Live Voice-Tracked) | Listening (Enhanced Audio) */}
+      <MushafModeBar
+        mode={mushafMode}
+        onModeChange={handleMushafModeChange}
+        scope={tilawa.scope}
+        onScopeChange={tilawa.setScope}
+        wordStyle={tilawa.wordStyle}
+        onWordStyleChange={tilawa.setWordStyle}
+        tier={tilawa.tier}
+        onTierChange={tilawa.setTier}
+        cacheInfo={tilawa.cacheInfo}
+        modelInfo={tilawa.modelInfo}
+        status={tilawa.status}
+        progress={tilawa.progress}
+        trackerState={tilawa.trackerState}
+        currentWord={tilawa.currentWord}
+        mistakes={tilawa.mistakes}
+        meterPercent={tilawa.meterPercent}
+        errorMsg={tilawa.errorMsg}
+        onStartVoice={handleStartVoice}
+        onStopVoice={() => void tilawa.stop()}
+        onResetVoice={() => {
+          setVoiceNoteSaved(false);
+          tilawa.reset();
+        }}
+        onClearCache={() => void tilawa.clearCache()}
+        onSaveMistakesNote={onCreateHalqahNote ? handleSaveVoiceNote : undefined}
+        noteSaved={voiceNoteSaved}
+        findWordText={findWordText}
+        reciter={reciter}
+        onSelectReciter={(r) => onSelectReciter?.(r)}
+        isAudioPlaying={isAudioPlaying}
+        currentAyahIndex={currentAyahIndex}
+        surahName={effectiveSurah.name}
+        sleepMinutes={sleepMinutes}
+        onTogglePlayPause={() => {
+          if (tilawa.status !== 'idle') void tilawa.stop();
+          onTogglePlayPause?.();
+        }}
+        onNextAyah={() => onNextAyah?.()}
+        onPrevAyah={() => onPrevAyah?.()}
+        onOpenPlayerSheet={() => onOpenPlayerSheet?.()}
+      />
+
       {/* 1. Reader bar — one clear row: where am I, how do I view, more options */}
       <div className="flex items-center gap-2 font-arabic-title">
         <button
@@ -1478,7 +1738,9 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                         pressingAyah === ayah.numberInSurah ? 'hl-active' : ''
                                       }`}
                                     >
-                                      {repeatSettings.blindMode && (isActive ? isDelaying : !isAudioPlaying) ? (
+                                      {isVoiceWordTrackingActive ? (
+                                        renderVoiceTrackedAyah(ayah, 'qalam-word')
+                                      ) : repeatSettings.blindMode && (isActive ? isDelaying : !isAudioPlaying) ? (
                                         words.map((w, wIdx) => (
                                           <span
                                             key={wIdx}
@@ -1887,7 +2149,9 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                                   : ''
                                               } ${pressingAyah === ayah.numberInSurah ? 'hl-active' : ''}`}
                                             >
-                                              {repeatSettings.blindMode && isActive ? (
+                                              {isVoiceWordTrackingActive ? (
+                                                renderVoiceTrackedAyah(ayah, 'fs-qalam-word')
+                                              ) : repeatSettings.blindMode && isActive ? (
                                                 words.map((w, wIdx) => (
                                                   <span
                                                     key={wIdx}

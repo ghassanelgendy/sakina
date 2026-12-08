@@ -22,6 +22,7 @@ export interface QuranAudioControls {
   currentVerseRepeat: number;
   currentRangeLoop: number;
   playbackRate: number;
+  sleepMinutes?: number;
   repeatSettings: RepeatSettings;
   onSelectReciter: (reciter: Reciter) => void;
   onTogglePlayPause: () => void;
@@ -29,6 +30,7 @@ export interface QuranAudioControls {
   onNext: () => void;
   onPrev: () => void;
   onChangeSpeed: (speed: number) => void;
+  onSetSleepTimer?: (minutes: number) => void;
   onChangeRepeatSettings: (settings: RepeatSettings) => void;
 }
 
