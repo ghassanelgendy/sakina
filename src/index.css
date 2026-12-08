@@ -480,6 +480,69 @@ html.light {
   border-bottom: 1.5px dotted var(--color-primary);
 }
 
+/* ---------- Enhanced Bottom Controller Options Card Motion ---------- */
+@keyframes sheet-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes sheet-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes sheet-card-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.98);
+  }
+}
+@keyframes sheet-item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sheet-backdrop-open {
+  animation: sheet-backdrop-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.sheet-backdrop-closed {
+  animation: sheet-backdrop-out 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.sheet-card-open {
+  animation: sheet-card-in 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.sheet-card-closed {
+  animation: sheet-card-out 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.sheet-stagger > * {
+  animation: sheet-item-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheet-stagger > *:nth-child(1) { animation-delay: 25ms; }
+.sheet-stagger > *:nth-child(2) { animation-delay: 55ms; }
+.sheet-stagger > *:nth-child(3) { animation-delay: 85ms; }
+.sheet-stagger > *:nth-child(4) { animation-delay: 115ms; }
+.sheet-stagger > *:nth-child(5) { animation-delay: 145ms; }
+.sheet-stagger > *:nth-child(6) { animation-delay: 175ms; }
+.sheet-stagger > *:nth-child(7) { animation-delay: 205ms; }
+
 /* Soft, quick press feedback on anything tappable */
 button,
 [role='button'],

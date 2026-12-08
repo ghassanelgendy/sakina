@@ -37,8 +37,8 @@ import { Ayah, RepeatSettings, RatingGrade, MemorizationStatus, Reciter, SheikhH
 import { fetchSurahVerses, fetchPageVerses, findPageForAyah } from '../services/quranApi';
 import { SURAHS, RECITERS } from '../services/quranData';
 import { BlindModeOverlay } from './BlindModeOverlay';
-import { MushafModeBar, type MushafExperienceMode } from './MushafModeBar';
 import { useTilawaReading } from '../hooks/useTilawaReading';
+import { useAudioStore, type MushafExperienceMode } from '../../stores/useAudioStore';
 import {
   formatTilawaErrorClass,
   isSameWord,
@@ -794,16 +794,28 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           setIsFullscreen(false);
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          if (activePage < 604) handlePageChange(activePage + 1);
+          if (activePage > 1) handlePageChange(activePage - 1);
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          if (activePage > 1) handlePageChange(activePage - 1);
+          if (activePage < 604) handlePageChange(activePage + 1);
         } else if (e.key === '+' || e.key === '=') {
           e.preventDefault();
           updateFontSizeScale(0.1);
         } else if (e.key === '-' || e.key === '_') {
           e.preventDefault();
           updateFontSizeScale(-0.1);
+        }
+      } else if (viewMode === 'page') {
+        if (e.key === 'ArrowRight') {
+          if (activePage > 1) {
+            e.preventDefault();
+            handlePageChange(activePage - 1);
+          }
+        } else if (e.key === 'ArrowLeft') {
+          if (activePage < 604) {
+            e.preventDefault();
+            handlePageChange(activePage + 1);
+          }
         }
       }
     };
@@ -1013,6 +1025,90 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     mushafMode === 'reading' &&
     (tilawa.status === 'listening' || tilawa.currentWord !== null || tilawa.wordStyle === 'veil');
 
+  // Sync Reading/Listening mode and Tilawa voice controls with the unified bottom controller bar
+  const registerQuranVoice = useAudioStore((s) => s.registerQuranVoice);
+  const unregisterQuranVoice = useAudioStore((s) => s.unregisterQuranVoice);
+
+  const voiceCallbacksRef = useRef({
+    handleMushafModeChange,
+    handleStartVoice,
+    handleSaveVoiceNote,
+    findWordText,
+    stop: tilawa.stop,
+    reset: tilawa.reset,
+    clearCache: tilawa.clearCache,
+    setScope: tilawa.setScope,
+    setWordStyle: tilawa.setWordStyle,
+    setTier: tilawa.setTier,
+  });
+  voiceCallbacksRef.current = {
+    handleMushafModeChange,
+    handleStartVoice,
+    handleSaveVoiceNote,
+    findWordText,
+    stop: tilawa.stop,
+    reset: tilawa.reset,
+    clearCache: tilawa.clearCache,
+    setScope: tilawa.setScope,
+    setWordStyle: tilawa.setWordStyle,
+    setTier: tilawa.setTier,
+  };
+
+  useEffect(() => {
+    registerQuranVoice({
+      mode: mushafMode,
+      onModeChange: (next) => voiceCallbacksRef.current.handleMushafModeChange(next),
+      scope: tilawa.scope,
+      onScopeChange: (s) => voiceCallbacksRef.current.setScope(s),
+      wordStyle: tilawa.wordStyle,
+      onWordStyleChange: (w) => voiceCallbacksRef.current.setWordStyle(w),
+      tier: tilawa.tier,
+      onTierChange: (t) => voiceCallbacksRef.current.setTier(t),
+      cacheInfo: tilawa.cacheInfo,
+      modelInfo: tilawa.modelInfo,
+      status: tilawa.status,
+      progress: tilawa.progress,
+      trackerState: tilawa.trackerState,
+      currentWord: tilawa.currentWord,
+      mistakes: tilawa.mistakes,
+      meterPercent: tilawa.meterPercent,
+      errorMsg: tilawa.errorMsg,
+      onStartVoice: () => voiceCallbacksRef.current.handleStartVoice(),
+      onStopVoice: () => void voiceCallbacksRef.current.stop(),
+      onResetVoice: () => {
+        setVoiceNoteSaved(false);
+        voiceCallbacksRef.current.reset();
+      },
+      onClearCache: () => void voiceCallbacksRef.current.clearCache(),
+      onSaveMistakesNote: onCreateHalqahNote ? () => voiceCallbacksRef.current.handleSaveVoiceNote() : undefined,
+      noteSaved: voiceNoteSaved,
+      findWordText: (loc) => voiceCallbacksRef.current.findWordText(loc),
+    });
+  }, [
+    registerQuranVoice,
+    mushafMode,
+    tilawa.scope,
+    tilawa.wordStyle,
+    tilawa.tier,
+    tilawa.cacheInfo,
+    tilawa.modelInfo,
+    tilawa.status,
+    tilawa.progress,
+    tilawa.trackerState,
+    tilawa.currentWord,
+    tilawa.mistakes,
+    tilawa.meterPercent,
+    tilawa.errorMsg,
+    voiceNoteSaved,
+    onCreateHalqahNote,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      unregisterQuranVoice();
+    };
+  }, [unregisterQuranVoice]);
+
   const renderVoiceTrackedAyah = (ayah: Ayah, prefix: 'qalam-word' | 'fs-qalam-word') => {
     const tokens = splitAyahWords(ayah.textUthmani);
     return tokens.map((tok) => {
@@ -1083,49 +1179,31 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   return (
     <div dir="rtl" className="mt-1 sm:mt-2 space-y-3 font-arabic-body text-right">
-      {/* 0. Two-Mode Mushaf Bar: Reading (Live Voice-Tracked) | Listening (Enhanced Audio) */}
-      <MushafModeBar
-        mode={mushafMode}
-        onModeChange={handleMushafModeChange}
-        scope={tilawa.scope}
-        onScopeChange={tilawa.setScope}
-        wordStyle={tilawa.wordStyle}
-        onWordStyleChange={tilawa.setWordStyle}
-        tier={tilawa.tier}
-        onTierChange={tilawa.setTier}
-        cacheInfo={tilawa.cacheInfo}
-        modelInfo={tilawa.modelInfo}
-        status={tilawa.status}
-        progress={tilawa.progress}
-        trackerState={tilawa.trackerState}
-        currentWord={tilawa.currentWord}
-        mistakes={tilawa.mistakes}
-        meterPercent={tilawa.meterPercent}
-        errorMsg={tilawa.errorMsg}
-        onStartVoice={handleStartVoice}
-        onStopVoice={() => void tilawa.stop()}
-        onResetVoice={() => {
-          setVoiceNoteSaved(false);
-          tilawa.reset();
-        }}
-        onClearCache={() => void tilawa.clearCache()}
-        onSaveMistakesNote={onCreateHalqahNote ? handleSaveVoiceNote : undefined}
-        noteSaved={voiceNoteSaved}
-        findWordText={findWordText}
-        reciter={reciter}
-        onSelectReciter={(r) => onSelectReciter?.(r)}
-        isAudioPlaying={isAudioPlaying}
-        currentAyahIndex={currentAyahIndex}
-        surahName={effectiveSurah.name}
-        sleepMinutes={sleepMinutes}
-        onTogglePlayPause={() => {
-          if (tilawa.status !== 'idle') void tilawa.stop();
-          onTogglePlayPause?.();
-        }}
-        onNextAyah={() => onNextAyah?.()}
-        onPrevAyah={() => onPrevAyah?.()}
-        onOpenPlayerSheet={() => onOpenPlayerSheet?.()}
-      />
+      {/* Persistent side-edge page navigation — reachable at any scroll position */}
+      {viewMode === 'page' && !isFullscreen && (
+        <>
+          <button
+            type="button"
+            disabled={activePage <= 1}
+            onClick={() => activePage > 1 && handlePageChange(activePage - 1)}
+            aria-label="الصفحة السابقة"
+            title="الصفحة السابقة"
+            className="fixed right-0 md:right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-7 h-14 md:size-11 rounded-l-xl md:rounded-full bg-card/90 border border-r-0 md:border-r border-border text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-95 transition-[transform,color,background-color,opacity] cursor-pointer disabled:opacity-25 disabled:pointer-events-none"
+          >
+            <ChevronRight className="size-4 md:size-5" />
+          </button>
+          <button
+            type="button"
+            disabled={activePage >= 604}
+            onClick={() => activePage < 604 && handlePageChange(activePage + 1)}
+            aria-label="الصفحة التالية"
+            title="الصفحة التالية"
+            className="fixed left-0 md:left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-7 h-14 md:size-11 rounded-r-xl md:rounded-full bg-card/90 border border-l-0 md:border-l border-border text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-95 transition-[transform,color,background-color,opacity] cursor-pointer disabled:opacity-25 disabled:pointer-events-none"
+          >
+            <ChevronLeft className="size-4 md:size-5" />
+          </button>
+        </>
+      )}
 
       {/* 1. Reader bar — one clear row: where am I, how do I view, more options */}
       <div className="flex items-center gap-2 font-arabic-title">

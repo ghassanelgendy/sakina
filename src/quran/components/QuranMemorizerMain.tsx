@@ -8,7 +8,6 @@ import { useQuranMemorizer } from '../hooks/useQuranMemorizer';
 import { useQuranMediaSession } from '../../hooks/useQuranMediaSession';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { QuranReaderView } from './QuranReaderView';
-import { QuranPlayerSheet } from './QuranPlayerSheet';
 import { RevisionScheduler } from './RevisionScheduler';
 import { KhatmahPlannerView } from './KhatmahPlannerView';
 
@@ -71,7 +70,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
         if (parsed.activeTab) return parsed.activeTab;
       }
     } catch {}
-    return 'khatmah';
+    return 'reader';
   });
 
   const [showHadithModal, setShowHadithModal] = useState(false);
@@ -92,7 +91,6 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
   // Full-screen reading mode shared with the reader + audio player bar so the
   // player can collapse to its small state while reading full-screen.
   const [readerFullscreen, setReaderFullscreen] = useState(false);
-  const [playerSheetOpen, setPlayerSheetOpen] = useState(false);
 
   // 12-Hour Non-Repeating Hadith Dialog logic (Mobile Only - Never on PC)
   useEffect(() => {
@@ -310,8 +308,13 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       reciter,
       surahNumber: selectedSurah,
       surahName: currentSurahObj?.name,
+      versesCount: currentSurahObj?.versesCount,
       startAyah,
       endAyah,
+      onChangeRange: (s, e) => {
+        setStartAyah(s);
+        setEndAyah(e);
+      },
       currentAyahIndex: audio.currentAyahIndex,
       isPlaying: audio.isPlaying,
       isDelaying: audio.isDelaying,
@@ -653,8 +656,8 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
         <div className="max-w-2xl mx-auto w-full">
           <div dir="rtl" role="tablist" className="flex items-stretch justify-center gap-2">
             {([
-              { id: 'khatmah' as const, label: 'الختمة', Icon: Target },
               { id: 'reader' as const, label: 'المصحف', Icon: BookOpen },
+              { id: 'khatmah' as const, label: 'الختمة', Icon: Target },
               { id: 'revision' as const, label: 'المراجعة', Icon: Calendar },
             ]).map(({ id, label, Icon }) => (
               <button
@@ -776,41 +779,9 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             onSelectReciter={setReciter}
             reciterName={reciter.name}
             sleepMinutes={audio.sleepMinutes}
-            onOpenPlayerSheet={() => setPlayerSheetOpen(true)}
             onCreateHalqahNote={onCreateHalqahNote}
             isFullscreen={readerFullscreen}
             onFullscreenChange={setReaderFullscreen}
-          />
-        )}
-
-        {playerSheetOpen && (
-          <QuranPlayerSheet
-            surahName={currentSurah.name}
-            surahNumber={selectedSurah}
-            sleepMinutes={audio.sleepMinutes}
-            onSetSleepTimer={audio.setSleepTimer}
-            versesCount={currentSurah.versesCount}
-            startAyah={startAyah}
-            endAyah={endAyah}
-            onChangeRange={(s, e) => {
-              setStartAyah(s);
-              setEndAyah(e);
-            }}
-            reciter={reciter}
-            onSelectReciter={setReciter}
-            isPlaying={audio.isPlaying}
-            currentAyahIndex={audio.currentAyahIndex}
-            currentVerseRepeat={audio.currentVerseRepeat}
-            currentRangeLoop={audio.currentRangeLoop}
-            playbackRate={audio.playbackRate}
-            repeatSettings={repeatSettings}
-            onChangeRepeatSettings={setRepeatSettings}
-            onTogglePlayPause={audio.togglePlayPause}
-            onStop={audio.stop}
-            onNext={audio.nextAyah}
-            onPrev={audio.prevAyah}
-            onChangeSpeed={audio.changePlaybackRate}
-            onClose={() => setPlayerSheetOpen(false)}
           />
         )}
 

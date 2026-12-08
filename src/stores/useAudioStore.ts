@@ -1,6 +1,45 @@
 import { create } from 'zustand';
 import type { AudioTrack, TrackPlaybackProgress } from '../types/audio';
 import type { Reciter, RepeatSettings } from '../quran/types/quran';
+import type {
+  LoadProgress,
+  RecitationMistake,
+  TilawaCacheSummary,
+  TilawaModelInfo,
+  TilawaTierPreference,
+  TrackerState,
+  WordRef,
+} from '../lib/tilawaRecitation';
+import type { RecitationScope, WordAppearanceStyle } from '../quran/hooks/useTilawaReading';
+
+export type MushafExperienceMode = 'reading' | 'listening';
+
+export interface QuranVoiceControls {
+  mode: MushafExperienceMode;
+  onModeChange: (mode: MushafExperienceMode) => void;
+  scope: RecitationScope;
+  onScopeChange: (scope: RecitationScope) => void;
+  wordStyle: WordAppearanceStyle;
+  onWordStyleChange: (style: WordAppearanceStyle) => void;
+  tier: TilawaTierPreference;
+  onTierChange: (tier: TilawaTierPreference) => void;
+  cacheInfo: TilawaCacheSummary | null;
+  modelInfo: TilawaModelInfo | null;
+  status: 'idle' | 'loading' | 'listening' | 'stopping';
+  progress: LoadProgress | null;
+  trackerState: TrackerState | null;
+  currentWord: WordRef | null;
+  mistakes: RecitationMistake[];
+  meterPercent: number;
+  errorMsg: string | null;
+  onStartVoice: () => void;
+  onStopVoice: () => void;
+  onResetVoice: () => void;
+  onClearCache: () => void;
+  onSaveMistakesNote?: () => void;
+  noteSaved?: boolean;
+  findWordText?: (loc: WordRef) => string | null;
+}
 
 const STORAGE_KEY = 'sakina_audio_state_v1';
 const OFFLINE_TRACKS_KEY = 'sakina_offline_tracks_v1';
@@ -14,8 +53,10 @@ export interface QuranAudioControls {
   reciter: Reciter;
   surahNumber: number;
   surahName?: string;
+  versesCount?: number;
   startAyah: number;
   endAyah: number;
+  onChangeRange?: (startAyah: number, endAyah: number) => void;
   currentAyahIndex: number;
   isPlaying: boolean;
   isDelaying: boolean;
@@ -61,12 +102,15 @@ export interface AudioState {
 
   // Quran state
   quranState: QuranAudioControls | null;
+  quranVoiceState: QuranVoiceControls | null;
 
   // Actions
   setCurrentTab: (tab: 'quran' | 'azkar' | 'audio') => void;
   setForcedMode: (mode: 'quran' | 'podcast' | null) => void;
   registerQuranAudio: (controls: QuranAudioControls) => void;
   unregisterQuranAudio: () => void;
+  registerQuranVoice: (controls: QuranVoiceControls) => void;
+  unregisterQuranVoice: () => void;
 
   // Podcast Actions
   playTrack: (track: AudioTrack, playlist?: AudioTrack[], startPosition?: number) => void;
@@ -177,9 +221,13 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   followedTopicIds: initialFollowedTopics,
 
   quranState: null,
+  quranVoiceState: null,
 
   setCurrentTab: (tab) => set({ currentTab: tab, forcedMode: null }),
   setForcedMode: (mode) => set({ forcedMode: mode }),
+
+  registerQuranVoice: (controls) => set({ quranVoiceState: controls }),
+  unregisterQuranVoice: () => set({ quranVoiceState: null }),
 
   registerQuranAudio: (controls) => {
     const state = get();
