@@ -38,9 +38,10 @@ function getInitialRoute(): { view: View; tab: Tab } {
   if (cleanPath === 'auth') {
     return { view: 'auth', tab: (localStorage.getItem('active_tab') as Tab) || 'quran' };
   }
+  const entered = localStorage.getItem(ENTERED_KEY);
   const savedTab = (localStorage.getItem('active_tab') as Tab) || 'quran';
   return {
-    view: 'app',
+    view: entered ? 'app' : 'landing',
     tab: savedTab,
   };
 }
