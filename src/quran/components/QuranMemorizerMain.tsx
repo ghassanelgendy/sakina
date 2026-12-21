@@ -647,9 +647,9 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
 
   return (
     <div dir="rtl" className="flex flex-col font-arabic-body text-right">
-      {/* Section tabs — sit directly under the 56px app bar */}
+      {/* Section tabs — sit directly under the Material 3 top app bar */}
       <header
-        className={`sticky top-14 z-20 w-full bg-background px-3 ${
+        className={`sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 w-full bg-background/95 backdrop-blur-sm px-3 ${
           activeTab === 'reader' ? 'mb-1' : 'mb-3'
         }`}
       >

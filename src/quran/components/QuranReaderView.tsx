@@ -32,11 +32,17 @@ import {
   ZoomOut,
   Columns2,
   WifiOff,
+  CloudDownload,
+  ArrowLeftRight,
+  ArrowUpDown,
 } from 'lucide-react';
 import { Ayah, RepeatSettings, RatingGrade, MemorizationStatus, Reciter, SheikhHalqahNote } from '../types/quran';
 import { fetchSurahVerses, fetchPageVerses, findPageForAyah } from '../services/quranApi';
 import { SURAHS, RECITERS } from '../services/quranData';
 import { BlindModeOverlay } from './BlindModeOverlay';
+import { HorizontalMushafPager } from './HorizontalMushafPager';
+import { VerticalInfiniteMushaf } from './VerticalInfiniteMushaf';
+import { QuranDownloadHub } from './QuranDownloadHub';
 import { useTilawaReading } from '../hooks/useTilawaReading';
 import { useAudioStore, type MushafExperienceMode } from '../../stores/useAudioStore';
 import {
@@ -401,6 +407,47 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   const [showToolsSheet, setShowToolsSheet] = useState(false);
   const [showSurahPicker, setShowSurahPicker] = useState(false);
+  const [showDownloadHub, setShowDownloadHub] = useState(false);
+  const [readingFlow, setReadingFlow] = useState<'horizontal' | 'vertical'>(() => {
+    try {
+      const saved = localStorage.getItem('quran_reading_flow_v1');
+      if (saved === 'horizontal' || saved === 'vertical') return saved;
+    } catch {}
+    return 'horizontal';
+  });
+  const [mushafTint, setMushafTint] = useState<'default' | 'parchment' | 'amoled'>(() => {
+    try {
+      const saved = localStorage.getItem('quran_mushaf_tint_v1');
+      if (saved === 'parchment' || saved === 'amoled' || saved === 'default') return saved;
+    } catch {}
+    return 'default';
+  });
+  const [verticalJumpVersion, setVerticalJumpVersion] = useState(0);
+  const [turnSignal, setTurnSignal] = useState<{ page: number; dir: 'next' | 'prev'; id: number } | null>(null);
+  const turnSeqRef = useRef(0);
+  const updateReadingFlow = (flow: 'horizontal' | 'vertical') => {
+    setReadingFlow(flow);
+    try { localStorage.setItem('quran_reading_flow_v1', flow); } catch {}
+    if (flow === 'vertical') setVerticalJumpVersion((v) => v + 1);
+  };
+  const updateMushafTint = (tint: 'default' | 'parchment' | 'amoled') => {
+    setMushafTint(tint);
+    try { localStorage.setItem('quran_mushaf_tint_v1', tint); } catch {}
+  };
+  const triggerAnimatedPageTurn = (targetPage: number) => {
+    const clamped = Math.min(604, Math.max(1, targetPage));
+    if (clamped === activePage) return;
+    if (readingFlow === 'horizontal' && pageLayout === 'single') {
+      turnSeqRef.current += 1;
+      setTurnSignal({
+        page: clamped,
+        dir: clamped > activePage ? 'next' : 'prev',
+        id: turnSeqRef.current,
+      });
+    } else {
+      handlePageChange(clamped);
+    }
+  };
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerTab, setPickerTab] = useState<'surahs' | 'juz' | 'page'>('surahs');
   const [pageInputVal, setPageInputVal] = useState('');
@@ -732,14 +779,17 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     };
   }, []);
 
-  const handlePageChange = (newPage: number) => {
+  const handlePageChange = (newPage: number, opts?: { passive?: boolean }) => {
     const clampedPage = Math.min(604, Math.max(1, newPage));
     // Always land cleanly at the top of the newly opened page so the reader continues
     // from its first line (even if a new surah begins partway down the page).
-    pendingScrollDirRef.current = clampedPage !== activePage ? 'top' : null;
-    // Flip pageLoading true in the SAME render as activePage so the scroll effects below
-    // never fire against the outgoing page's stale DOM before the new page's verses load.
-    setPageLoading(true);
+    if (!opts?.passive) {
+      pendingScrollDirRef.current = clampedPage !== activePage ? 'top' : null;
+      setPageLoading(true);
+      if (readingFlow === 'vertical') {
+        setVerticalJumpVersion((v) => v + 1);
+      }
+    }
     setActivePage(clampedPage);
     const startingSurah = SURAHS.find((s) => s.pageStart === clampedPage);
     const targetSurah = startingSurah || getSurahForPage(clampedPage);
@@ -748,7 +798,9 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     }
     try {
       localStorage.setItem('quran_active_page_v1', clampedPage.toString());
-      window.dispatchEvent(new Event('quran_active_page_updated'));
+      if (!opts?.passive) {
+        window.dispatchEvent(new Event('quran_active_page_updated'));
+      }
     } catch {}
   };
 
@@ -1180,13 +1232,13 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   return (
     <div dir="rtl" className="mt-1 sm:mt-2 space-y-3 font-arabic-body text-right">
-      {/* Persistent side-edge page navigation — reachable at any scroll position */}
-      {viewMode === 'page' && !isFullscreen && (
+      {/* Persistent side-edge page navigation — shown in horizontal single-page mode */}
+      {viewMode === 'page' && readingFlow === 'horizontal' && !isFullscreen && (
         <>
           <button
             type="button"
             disabled={activePage <= 1}
-            onClick={() => activePage > 1 && handlePageChange(activePage - 1)}
+            onClick={() => activePage > 1 && triggerAnimatedPageTurn(activePage - 1)}
             aria-label="الصفحة السابقة"
             title="الصفحة السابقة"
             className="fixed right-0 md:right-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-7 h-14 md:size-11 rounded-l-xl md:rounded-full bg-card/90 border border-r-0 md:border-r border-border text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-95 transition-[transform,color,background-color,opacity] cursor-pointer disabled:opacity-25 disabled:pointer-events-none"
@@ -1196,7 +1248,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           <button
             type="button"
             disabled={activePage >= 604}
-            onClick={() => activePage < 604 && handlePageChange(activePage + 1)}
+            onClick={() => activePage < 604 && triggerAnimatedPageTurn(activePage + 1)}
             aria-label="الصفحة التالية"
             title="الصفحة التالية"
             className="fixed left-0 md:left-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-7 h-14 md:size-11 rounded-r-xl md:rounded-full bg-card/90 border border-l-0 md:border-l border-border text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-95 transition-[transform,color,background-color,opacity] cursor-pointer disabled:opacity-25 disabled:pointer-events-none"
@@ -1207,20 +1259,20 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
       )}
 
       {/* 1. Reader bar — one clear row: where am I, how do I view, more options */}
-      <div className="flex items-center gap-2 font-arabic-title">
+      <div className="flex items-center gap-1.5 sm:gap-2 font-arabic-title">
         <button
           type="button"
           onClick={() => setShowSurahPicker(true)}
-          className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-bold text-foreground transition-colors hover:bg-secondary/70 active:scale-[0.99] cursor-pointer"
+          className="flex h-11 min-w-0 flex-1 items-center gap-1.5 sm:gap-2 rounded-full bg-secondary px-3 sm:px-4 text-[13px] sm:text-sm font-bold text-foreground transition-colors hover:bg-secondary/70 active:scale-[0.99] cursor-pointer"
           title={`فهرس القرآن - سورة ${effectiveSurah.name} (ص ${activePage})`}
         >
           <Book className="size-4 shrink-0 text-primary" strokeWidth={2} />
           <span className="truncate">سورة {effectiveSurah.name}</span>
-          <span className="shrink-0 text-muted-foreground font-semibold tabular-nums">· صفحة {activePage}</span>
+          <span className="shrink-0 text-muted-foreground font-semibold tabular-nums text-xs sm:text-sm">· ص {activePage}</span>
           <ChevronDown className="mr-auto size-4 shrink-0 text-muted-foreground" />
         </button>
 
-        <div role="tablist" className="flex h-11 shrink-0 items-center rounded-full bg-secondary p-1 text-[13px] font-bold">
+        <div role="tablist" className="flex h-11 shrink-0 items-center rounded-full bg-secondary p-1 text-xs sm:text-[13px] font-bold">
           {([
             { id: 'page' as const, label: 'المصحف', Icon: Book },
             { id: 'ayah' as const, label: 'الآيات', Icon: LayoutList },
@@ -1231,7 +1283,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
               role="tab"
               aria-selected={viewMode === id}
               onClick={() => setViewMode(id)}
-              className={`flex h-9 items-center gap-1.5 rounded-full px-3 sm:px-4 transition-colors duration-200 cursor-pointer ${
+              className={`flex h-9 items-center gap-1.5 rounded-full px-2.5 sm:px-4 transition-colors duration-200 cursor-pointer ${
                 viewMode === id ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -1245,7 +1297,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           type="button"
           onClick={() => setShowToolsSheet(true)}
           aria-label="خيارات القراءة والتكرار"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground active:scale-95 cursor-pointer"
+          className="flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-colors hover:text-foreground active:scale-95 cursor-pointer"
           title="خيارات وإعدادات القراءة والتكرار"
         >
           <Settings2 className="size-[18px]" />
@@ -1254,6 +1306,35 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
       {/* 2. Quick toggles and place-markers — one calm scrolling strip */}
       <div className="no-scrollbar -mx-2 flex items-center gap-2 overflow-x-auto px-2 py-0.5 font-arabic-title text-[13px] font-bold sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        {viewMode === 'page' && (
+          <button
+            type="button"
+            onClick={() => updateReadingFlow(readingFlow === 'horizontal' ? 'vertical' : 'horizontal')}
+            title={readingFlow === 'horizontal' ? 'التبديل إلى التمرير العمودي المستمر' : 'التبديل إلى تقليب الصفحات الأفقي'}
+            className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--md-sys-color-secondary-container)] px-3.5 text-[var(--md-sys-color-on-secondary-container)] transition-colors active:scale-95 cursor-pointer"
+          >
+            {readingFlow === 'horizontal' ? (
+              <>
+                <ArrowLeftRight className="size-3.5 shrink-0" />
+                <span>أفقي (صفحات)</span>
+              </>
+            ) : (
+              <>
+                <ArrowUpDown className="size-3.5 shrink-0" />
+                <span>عمودي مستمر</span>
+              </>
+            )}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowDownloadHub(true)}
+          title="تنزيلات القرآن والتلاوات بدون إنترنت"
+          className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-3.5 text-foreground hover:bg-[var(--md-sys-color-secondary-container)] transition-colors active:scale-95 cursor-pointer"
+        >
+          <CloudDownload className="size-3.5 shrink-0 text-primary" />
+          <span>التنزيلات</span>
+        </button>
         {([
           { on: showTajweed, set: () => setShowTajweed(!showTajweed), Icon: Palette, label: 'التجويد', title: 'تلوين أحرف التجويد' },
           { on: showTranslation, set: () => setShowTranslation(!showTranslation), Icon: BookOpen, label: 'التفسير', title: 'عرض التفسير الميسر' },
@@ -1543,8 +1624,66 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 </button>
               </div>
 
-              {/* Page Display Layout Mode */}
+              {/* Reading Flow: Horizontal Page Flip vs Vertical Infinite Scroll */}
               {viewMode === 'page' && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-muted-foreground block">حركة وتقليب الصفحات:</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateReadingFlow('horizontal')}
+                      className={`py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        readingFlow === 'horizontal'
+                          ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                          : 'bg-secondary text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <ArrowLeftRight className="size-3.5" />
+                      <span>أفقي (مثل الكتاب)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateReadingFlow('vertical')}
+                      className={`py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                        readingFlow === 'vertical'
+                          ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
+                          : 'bg-secondary text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <ArrowUpDown className="size-3.5" />
+                      <span>عمودي مستمر</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Mushaf Paper Tint */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-muted-foreground block">خلفية ورق المصحف:</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    { id: 'default' as const, label: 'تلقائي' },
+                    { id: 'parchment' as const, label: 'ورق دافئ' },
+                    { id: 'amoled' as const, label: 'ليلي عميق' },
+                  ]).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => updateMushafTint(t.id)}
+                      className={`py-2 rounded-2xl text-xs font-bold transition cursor-pointer ${
+                        mushafTint === t.id
+                          ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
+                          : 'bg-secondary text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Page Display Layout Mode */}
+              {viewMode === 'page' && readingFlow === 'horizontal' && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground block">نمط عرض الصفحات:</label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1713,7 +1852,103 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
             return (
               <>
                 {/* Standard Inline Page View (When not in fullscreen) */}
-                {!isFullscreen &&
+                {!isFullscreen && pageLayout === 'single' && readingFlow === 'horizontal' && (
+                  <HorizontalMushafPager
+                    activePage={activePage}
+                    activePageAyahs={pageVerses}
+                    onPageChange={handlePageChange}
+                    onPinchZoom={(nextScale) => {
+                      setFontSizeScale(nextScale);
+                      try { localStorage.setItem('quran_font_scale_v1', nextScale.toString()); } catch {}
+                    }}
+                    baseScale={fontSizeScale}
+                    turnSignal={turnSignal}
+                    surahNumber={surahNumber}
+                    effectiveSurahId={effectiveSurah.id}
+                    currentAyahIndex={currentAyahIndex}
+                    endAyah={endAyah}
+                    isAudioPlaying={isAudioPlaying}
+                    isDelaying={isDelaying}
+                    repeatSettings={repeatSettings}
+                    showTajweed={showTajweed}
+                    showTranslation={showTranslation}
+                    isVoiceWordTrackingActive={isVoiceWordTrackingActive}
+                    renderVoiceTrackedAyah={renderVoiceTrackedAyah}
+                    hiddenAyahs={hiddenAyahs}
+                    onRevealHiddenAyah={(globalNum) =>
+                      setHiddenAyahs((prev) => {
+                        const next = new Set(prev);
+                        next.delete(globalNum);
+                        return next;
+                      })
+                    }
+                    pressingAyah={pressingAyah}
+                    memorizationMarker={memorizationMarker}
+                    readingMarker={readingMarker}
+                    getVerseMastery={getVerseMastery}
+                    onSelectSurah={onSelectSurah}
+                    onSelectAyah={onSelectAyah}
+                    wasLongPress={wasLongPress}
+                    startLongPress={startLongPress}
+                    cancelLongPress={cancelLongPress}
+                    openAyahContextMenu={openAyahContextMenu}
+                    onBookmarkAyah={onBookmarkAyah}
+                    onSetMemorizationMarker={onSetMemorizationMarker}
+                    onSetReadingMarker={onSetReadingMarker}
+                    onMarkMemorized={onMarkMemorized}
+                    onShowToast={showBookmarkToast}
+                    onDoubleClick={() => setIsFullscreen(true)}
+                    fontSizeScale={fontSizeScale}
+                    mushafTint={mushafTint}
+                  />
+                )}
+
+                {!isFullscreen && readingFlow === 'vertical' && (
+                  <VerticalInfiniteMushaf
+                    activePage={activePage}
+                    jumpVersion={verticalJumpVersion}
+                    onActivePageVisible={(p) => handlePageChange(p, { passive: true })}
+                    surahNumber={surahNumber}
+                    effectiveSurahId={effectiveSurah.id}
+                    currentAyahIndex={currentAyahIndex}
+                    endAyah={endAyah}
+                    isAudioPlaying={isAudioPlaying}
+                    isDelaying={isDelaying}
+                    repeatSettings={repeatSettings}
+                    showTajweed={showTajweed}
+                    showTranslation={showTranslation}
+                    isVoiceWordTrackingActive={isVoiceWordTrackingActive}
+                    renderVoiceTrackedAyah={renderVoiceTrackedAyah}
+                    hiddenAyahs={hiddenAyahs}
+                    onRevealHiddenAyah={(globalNum) =>
+                      setHiddenAyahs((prev) => {
+                        const next = new Set(prev);
+                        next.delete(globalNum);
+                        return next;
+                      })
+                    }
+                    pressingAyah={pressingAyah}
+                    memorizationMarker={memorizationMarker}
+                    readingMarker={readingMarker}
+                    getVerseMastery={getVerseMastery}
+                    onSelectSurah={onSelectSurah}
+                    onSelectAyah={onSelectAyah}
+                    wasLongPress={wasLongPress}
+                    startLongPress={startLongPress}
+                    cancelLongPress={cancelLongPress}
+                    openAyahContextMenu={openAyahContextMenu}
+                    onBookmarkAyah={onBookmarkAyah}
+                    onSetMemorizationMarker={onSetMemorizationMarker}
+                    onSetReadingMarker={onSetReadingMarker}
+                    onMarkMemorized={onMarkMemorized}
+                    onShowToast={showBookmarkToast}
+                    onDoubleClick={() => setIsFullscreen(true)}
+                    fontSizeScale={fontSizeScale}
+                    mushafTint={mushafTint}
+                  />
+                )}
+
+                {!isFullscreen && pageLayout === 'all' && readingFlow === 'horizontal' &&
                   pagesToRender.map(([pageNum, pageAyahs]) => {
                     const firstSurahOnPage = pageAyahs.length > 0
                       ? (SURAHS.find((s) => s.id === pageAyahs[0].surahNumber) || getSurahForPage(pageNum))
@@ -1974,11 +2209,11 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                     );
                   })}
 
-                {!isFullscreen && pageLayout === 'single' && (
+                {!isFullscreen && pageLayout === 'single' && readingFlow === 'horizontal' && (
                   <div className="flex items-center justify-between gap-3 font-arabic-title">
                     <button
                       type="button"
-                      onClick={() => activePage > 1 && handlePageChange(activePage - 1)}
+                      onClick={() => activePage > 1 && triggerAnimatedPageTurn(activePage - 1)}
                       disabled={activePage <= 1}
                       className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-secondary text-sm font-bold text-foreground transition-colors hover:bg-secondary/70 active:scale-[0.98] disabled:opacity-30 cursor-pointer"
                     >
@@ -1987,7 +2222,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => activePage < 604 && handlePageChange(activePage + 1)}
+                      onClick={() => activePage < 604 && triggerAnimatedPageTurn(activePage + 1)}
                       disabled={activePage >= 604}
                       className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-secondary text-sm font-bold text-foreground transition-colors hover:bg-secondary/70 active:scale-[0.98] disabled:opacity-30 cursor-pointer"
                     >
@@ -2757,6 +2992,13 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           </div>,
           document.body
         )}
+
+      <QuranDownloadHub
+        open={showDownloadHub}
+        onClose={() => setShowDownloadHub(false)}
+        initialReciter={reciter}
+        currentSurahNumber={effectiveSurah.id}
+      />
     </div>
   );
 };

@@ -22,3 +22,9 @@ tools/telegram-to-iphone4s/.session*
 tools/telegram-to-iphone4s/library/
 tools/telegram-to-iphone4s/.venv/
 tools/telegram-to-iphone4s/.pushed
+
+# Android signing secrets & release outputs
+android/keystore.properties
+*.jks
+*.keystore
+release/

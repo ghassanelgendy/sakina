@@ -1,8 +1,12 @@
-/** Small tactile / audible confirmations for counting. Both fail silently where unsupported. */
+import { hapticImpact, hapticNotification } from './../../lib/native';
+
+/** Small tactile / audible confirmations for counting. Native Haptics on Capacitor Android, Web Vibration API fallback. */
 export function vibrate(pattern: number | number[]) {
-  try {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
-  } catch {}
+  if (Array.isArray(pattern)) {
+    void hapticNotification('success');
+    return;
+  }
+  void hapticImpact(pattern >= 30 ? 'medium' : 'light');
 }
 
 export function chime() {

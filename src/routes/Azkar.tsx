@@ -154,7 +154,7 @@ export default function AzkarRoute() {
 
   if (isMobile) {
     return (
-      <div className="h-[calc(100dvh-3.5rem)] flex flex-col bg-background overflow-hidden text-foreground">
+      <div className="h-[calc(100dvh-3.5rem-72px-env(safe-area-inset-bottom,0px))] flex flex-col bg-background overflow-hidden text-foreground">
         <ZekrFocus
           items={displayedAzkar}
           counts={progress.counts}

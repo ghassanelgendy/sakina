@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/md3-tokens.css";
 
 html,
 body,
@@ -6,7 +7,7 @@ button,
 input,
 select,
 textarea {
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
 }
 body {
   background: var(--color-background);
@@ -252,28 +253,28 @@ body.dark {
    One accent (green) + one restrained gold used only for memorisation.
    =========================================================================== */
 @theme {
-  --font-sans: 'Cairo', sans-serif;
+  --font-sans: 'Cairo', system-ui, -apple-system, sans-serif;
 
-  --color-background: hsl(165 22% 6.5%);
-  --color-foreground: hsl(150 10% 93%);
-  --color-card: hsl(165 16% 9.5%);
-  --color-card-foreground: hsl(150 10% 93%);
-  --color-popover: hsl(165 16% 12%);
-  --color-popover-foreground: hsl(150 10% 93%);
-  --color-primary: hsl(160 42% 50%);
-  --color-primary-foreground: hsl(165 30% 6%);
-  --color-secondary: hsl(165 12% 13.5%);
-  --color-secondary-foreground: hsl(150 10% 93%);
-  --color-muted: hsl(165 12% 13.5%);
-  --color-muted-foreground: hsl(165 8% 66%);
-  --color-accent: hsl(160 26% 17%);
-  --color-accent-foreground: hsl(150 10% 93%);
+  --color-background: var(--md-sys-color-surface);
+  --color-foreground: var(--md-sys-color-on-surface);
+  --color-card: var(--md-sys-color-surface-container-low);
+  --color-card-foreground: var(--md-sys-color-on-surface);
+  --color-popover: var(--md-sys-color-surface-container);
+  --color-popover-foreground: var(--md-sys-color-on-surface);
+  --color-primary: var(--md-sys-color-primary);
+  --color-primary-foreground: var(--md-sys-color-on-primary);
+  --color-secondary: var(--md-sys-color-surface-container-high);
+  --color-secondary-foreground: var(--md-sys-color-on-surface);
+  --color-muted: var(--md-sys-color-surface-container-high);
+  --color-muted-foreground: var(--md-sys-color-on-surface-variant);
+  --color-accent: var(--md-sys-color-secondary-container);
+  --color-accent-foreground: var(--md-sys-color-on-secondary-container);
   --color-destructive: hsl(0 55% 42%);
   --color-destructive-foreground: hsl(0 0% 98%);
-  --color-border: hsl(165 10% 17%);
-  --color-input: hsl(165 10% 17%);
-  --color-ring: hsl(160 42% 50%);
-  --radius-xl: 0.9rem;
+  --color-border: var(--md-sys-color-outline-variant);
+  --color-input: var(--md-sys-color-outline-variant);
+  --color-ring: var(--md-sys-color-primary);
+  --radius-xl: 1rem;
 
   /* Legacy hard-coded palette classes (emerald-* / amber-*) now resolve to the
      two roles above, so ~170 old usages calm down without touching each one. */
@@ -288,7 +289,7 @@ body.dark {
   --color-amber-500: var(--sk-gold);
   --color-amber-600: var(--sk-gold-solid);
 
-  --ease-quiet: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-quiet: cubic-bezier(0.2, 0, 0, 1);
 }
 
 :root {
@@ -301,35 +302,15 @@ body.dark {
   --sk-page: hsl(165 16% 9.5%);
 }
 
-/* Day theme (class "light" on <html>) */
+/* Day theme accent aliases (base surface/primary/foreground tokens automatically switch in md3-tokens.css) */
 html.light {
-  --color-background: hsl(80 12% 94.5%);
-  --color-foreground: hsl(165 28% 9%);
-  --color-card: hsl(80 22% 98.5%);
-  --color-card-foreground: hsl(165 28% 9%);
-  --color-popover: hsl(80 22% 99%);
-  --color-popover-foreground: hsl(165 28% 9%);
-  --color-primary: hsl(162 55% 27%);
-  --color-primary-foreground: hsl(80 22% 98.5%);
-  --color-secondary: hsl(80 10% 90%);
-  --color-secondary-foreground: hsl(165 28% 9%);
-  --color-muted: hsl(80 10% 90%);
-  --color-muted-foreground: hsl(165 10% 36%);
-  --color-accent: hsl(155 28% 88%);
-  --color-accent-foreground: hsl(162 55% 20%);
-  --color-destructive: hsl(0 66% 44%);
-  --color-destructive-foreground: hsl(0 0% 98%);
-  --color-border: hsl(80 8% 84%);
-  --color-input: hsl(80 8% 84%);
-  --color-ring: hsl(162 55% 27%);
-
-  --sk-accent-text: hsl(162 58% 22%);
-  --sk-accent-solid: hsl(162 55% 27%);
-  --sk-accent-deep: hsl(155 28% 90%);
-  --sk-gold-text: hsl(34 70% 28%);
-  --sk-gold: hsl(38 66% 46%);
-  --sk-gold-solid: hsl(34 70% 34%);
-  --sk-page: hsl(80 22% 98.5%);
+  --sk-accent-text: #0f5641;
+  --sk-accent-solid: #14664e;
+  --sk-accent-deep: #d2f3e4;
+  --sk-gold-text: #7d5800;
+  --sk-gold: #a57714;
+  --sk-gold-solid: #7d5800;
+  --sk-page: #fcfbf4;
 }
 
 ::selection {
@@ -548,6 +529,57 @@ button,
 [role='button'],
 a {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe-area padding utilities for Android edge-to-edge & notches */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.px-safe {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+/* 3D Real-Page Mushaf emulation stage */
+.mushaf-stage {
+  perspective: 1600px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+  position: relative;
+}
+.mushaf-sheet-3d {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+  background: var(--sk-mushaf-bg);
+  color: var(--sk-mushaf-fg);
+  border-color: var(--sk-mushaf-border);
+}
+.mushaf-paper {
+  background: var(--sk-mushaf-bg);
+  color: var(--sk-mushaf-fg);
+}
+.mushaf-spine-shadow {
+  pointer-events: none;
+  background: linear-gradient(
+    to left,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.06) 25%,
+    transparent 65%
+  );
+}
+html.light .mushaf-spine-shadow {
+  background: linear-gradient(
+    to left,
+    rgba(30, 26, 16, 0.16) 0%,
+    rgba(30, 26, 16, 0.04) 28%,
+    transparent 68%
+  );
+}
+.vertical-mushaf-stream {
+  overflow-anchor: none;
 }
 
 /* Motion: everything respects reduced-motion */

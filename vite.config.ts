@@ -7,10 +7,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Precache the app shell (JS/CSS/HTML/fonts) so the app itself opens with
-      // zero network — separate from the Quran text/tafsir, which is cached in
-      // IndexedDB by the in-app "download for offline" feature.
-      includeAssets: ['icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'favicon-96x96.png', 'apple-touch-icon.png'],
+      // Registered manually in src/main.tsx ONLY outside native Capacitor Android WebView,
+      // so Workbox never clashes with Capacitor's local https://localhost asset server.
+      injectRegister: false,
+      includeAssets: ['icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'favicon-96x96.png', 'apple-touch-icon.png', 'data/*.gz', 'audio/*.mp3'],
       manifest: {
         name: 'سكينة — القرآن والأذكار',
         short_name: 'سكينة',
@@ -30,7 +30,8 @@ export default defineConfig({
       workbox: {
         // App shell + fonts precached at build time; Quran API/audio handled by
         // separate runtime caches below since they're large and page-addressed.
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        globPatterns: ['**/*.{js,css,html,woff2,gz,mp3,svg,png}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Make a new deployment take over immediately instead of waiting for every
         // open tab to close first, and drop precache entries from prior builds —
         // without this, a tab left open (or one that navigates back via an OAuth
@@ -95,6 +96,8 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom'],
+          'vendor-gsap': ['gsap', '@gsap/react'],
+          'vendor-adhan': ['adhan'],
           'vendor-supabase': ['@supabase/supabase-js'],
           'vendor-query': ['@tanstack/react-query'],
           'vendor-icons': ['lucide-react'],

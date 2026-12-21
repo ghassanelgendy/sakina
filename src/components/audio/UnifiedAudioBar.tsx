@@ -332,7 +332,7 @@ export function UnifiedAudioBar() {
       <div
         className={cn(
           'fixed z-40 max-w-xl mx-auto transition-[transform,opacity] duration-300',
-          'bottom-3 right-3 left-3 sm:right-6 sm:left-6',
+          'bottom-[calc(78px+env(safe-area-inset-bottom,0px))] md:bottom-4 right-3 left-3 sm:right-6 sm:left-6',
           isExpanded ? 'translate-y-28 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
         )}
         dir="rtl"

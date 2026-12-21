@@ -1,0 +1,125 @@
+/* ===========================================================================
+   Material Design 3 Semantic Tokens — Sakina (سكينة)
+   Calm Reading Room palette: deep ink-emerald (Night) & warm mushaf parchment (Day),
+   with restrained memorization gold as Tertiary. Tonal elevation replaces harsh borders.
+   =========================================================================== */
+
+:root,
+html.dark {
+  /* MD3 Surfaces — Night Ink-Emerald */
+  --md-sys-color-surface: #0c1613;
+  --md-sys-color-surface-dim: #08100e;
+  --md-sys-color-surface-bright: #243832;
+  --md-sys-color-surface-container-lowest: #08100e;
+  --md-sys-color-surface-container-low: #111e1a;
+  --md-sys-color-surface-container: #15241f;
+  --md-sys-color-surface-container-high: #1c2e28;
+  --md-sys-color-surface-container-highest: #243832;
+
+  /* MD3 Accent Roles */
+  --md-sys-color-primary: #6fd7b4;
+  --md-sys-color-on-primary: #003828;
+  --md-sys-color-primary-container: #0c513c;
+  --md-sys-color-on-primary-container: #8ef4cf;
+
+  --md-sys-color-secondary: #b3ccc2;
+  --md-sys-color-on-secondary: #1e352d;
+  --md-sys-color-secondary-container: #2a463d;
+  --md-sys-color-on-secondary-container: #cee8de;
+
+  /* Tertiary: Restrained Memorization Gold */
+  --md-sys-color-tertiary: #e2c47d;
+  --md-sys-color-on-tertiary: #3f2e00;
+  --md-sys-color-tertiary-container: #564415;
+  --md-sys-color-on-tertiary-container: #ffe097;
+
+  /* Error */
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  /* Text & Outlines */
+  --md-sys-color-on-surface: #e6eee9;
+  --md-sys-color-on-surface-variant: #a6b9b1;
+  --md-sys-color-outline: #70857c;
+  --md-sys-color-outline-variant: #32463f;
+
+  /* Mushaf Reading Paper */
+  --sk-mushaf-bg: #121f1b;
+  --sk-mushaf-fg: #e8efe9;
+  --sk-mushaf-border: #22352e;
+}
+
+html.light {
+  /* MD3 Surfaces — Warm Mushaf Parchment */
+  --md-sys-color-surface: #f5f6ef;
+  --md-sys-color-surface-dim: #e1e4d9;
+  --md-sys-color-surface-bright: #ffffff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #eff2ea;
+  --md-sys-color-surface-container: #e9ede3;
+  --md-sys-color-surface-container-high: #e1e6db;
+  --md-sys-color-surface-container-highest: #d9dfd3;
+
+  /* MD3 Accent Roles */
+  --md-sys-color-primary: #14664e;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #a8f2d3;
+  --md-sys-color-on-primary-container: #002117;
+
+  --md-sys-color-secondary: #4a6359;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #d0e9de;
+  --md-sys-color-on-secondary-container: #0d201a;
+
+  /* Tertiary: Restrained Memorization Gold */
+  --md-sys-color-tertiary: #7d5800;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #ffdfa0;
+  --md-sys-color-on-tertiary-container: #261900;
+
+  /* Error */
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  /* Text & Outlines */
+  --md-sys-color-on-surface: #111c18;
+  --md-sys-color-on-surface-variant: #41524c;
+  --md-sys-color-outline: #707f78;
+  --md-sys-color-outline-variant: #c4d0c9;
+
+  /* Mushaf Reading Paper */
+  --sk-mushaf-bg: #fcfbf4;
+  --sk-mushaf-fg: #13201b;
+  --sk-mushaf-border: #e5e2d2;
+}
+
+/* Optional Mushaf paper tints */
+[data-mushaf-tint='parchment'] {
+  --sk-mushaf-bg: #f6eed9;
+  --sk-mushaf-fg: #261f14;
+  --sk-mushaf-border: #e0d3b3;
+}
+
+[data-mushaf-tint='amoled'] {
+  --sk-mushaf-bg: #050908;
+  --sk-mushaf-fg: #dde6df;
+  --sk-mushaf-border: #192621;
+}
+
+/* MD3 Shape & Motion Scales */
+:root {
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+}

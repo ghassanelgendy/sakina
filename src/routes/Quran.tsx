@@ -1,28 +1,14 @@
 import { useEffect } from 'react';
 import { QuranMemorizerMain } from '../quran';
-import { downloadAndCacheFullQuran } from '../quran/services/quranApi';
+import { loadBundledQuranData } from '../quran/services/quranApi';
 import { useQuranCloudSync } from '../hooks/useQuranCloudSync';
 
 export default function QuranRoute() {
   useQuranCloudSync();
 
-  // Silently warm up the Quran IndexedDB cache in background when online
+  // Warm up the locally bundled 604-page Mushaf + Tafsir into memory/IndexedDB (100% offline, zero network)
   useEffect(() => {
-    if (typeof window === 'undefined' || !navigator.onLine) return;
-
-    try {
-      if (window.sessionStorage.getItem('quran_prefill_v1')) return;
-      window.sessionStorage.setItem('quran_prefill_v1', '1');
-    } catch {}
-
-    const prefill = async () => {
-      try {
-        await downloadAndCacheFullQuran();
-      } catch (e) {
-        console.debug('Background Quran prefill skipped:', e);
-      }
-    };
-    void prefill();
+    void loadBundledQuranData();
   }, []);
 
   return <QuranMemorizerMain />;
