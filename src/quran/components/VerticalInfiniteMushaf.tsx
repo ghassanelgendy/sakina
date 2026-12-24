@@ -1,266 +1,179 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { Ayah } from '../types/quran';
-import { fetchPageVerses } from '../services/quranApi';
+import { startTransition, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { fetchPageVerses, peekPageVerses } from '../services/quranApi';
 import { MushafPageSurface, type MushafPageSurfaceProps } from './MushafPageSurface';
 
 interface VerticalInfiniteMushafProps
   extends Omit<MushafPageSurfaceProps, 'pageNum' | 'pageAyahs' | 'showPageDivider'> {
   activePage: number;
-  /** Increment when user explicitly jumps via Surah/Juz/Page picker or markers */
+  /** A new number scrolls to `activePage`. Without one, `activePage` only echoes the scrolling. */
   jumpVersion: number;
   onActivePageVisible: (page: number) => void;
-  scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-const MAX_WINDOW_PAGES = 9;
-const INITIAL_AFTER = 2;
-const INITIAL_BEFORE = 1;
+const LAST_PAGE = 604;
+/** Pages kept in the document on each side of the one being read. */
+const AROUND = 2;
+/** Stands in for a page that has not been measured yet. It only shapes the scrollbar. */
+const GUESSED_HEIGHT = 900;
+/** The page crossing this line, a third of the way down the screen, is the one being read. */
+const READING_LINE = '-33% 0px -66% 0px';
 
+const KEEPS_PLACE = typeof CSS !== 'undefined' && CSS.supports('overflow-anchor', 'auto');
+
+/**
+ * All 604 pages in one scroll. Only the pages around the reader exist; two spacers stand for the rest.
+ * New pages are added out of sight and the browser's scroll anchoring keeps the text still,
+ * so nothing here touches the scroll position while a finger or a fling is moving it.
+ */
 export function VerticalInfiniteMushaf({
   activePage,
   jumpVersion,
   onActivePageVisible,
-  scrollContainerRef,
-  ...surfaceProps
+  ...surface
 }: VerticalInfiniteMushafProps) {
-  const [windowRange, setWindowRange] = useState<[number, number]>(() => [
-    Math.max(1, activePage - INITIAL_BEFORE),
-    Math.min(604, activePage + INITIAL_AFTER),
-  ]);
-  const [pagesData, setPagesData] = useState<Map<number, Ayah[]>>(() => new Map());
-  const topSentinelRef = useRef<HTMLDivElement | null>(null);
-  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const anchorRef = useRef<{ page: number; top: number; waitForPage: number } | null>(null);
-  const lastReportedRef = useRef<number>(activePage);
-  const pendingJumpPageRef = useRef<number | null>(null);
-
-  // Reset window cleanly on explicit user jump
+  const streamRef = useRef<HTMLDivElement | null>(null);
+  const heights = useRef(new Map<number, number>());
+  const [center, setCenter] = useState(activePage);
+  const [, pageArrived] = useReducer((n: number) => n + 1, 0);
+  const jumpTo = useRef<number | null>(activePage);
+  /** Page just jumped to. A late font or size change above it is corrected until the reader scrolls. */
+  const landedOn = useRef<number | null>(null);
+  const heldPlace = useRef<{ page: number; top: number } | null>(null);
+  const report = useRef(onActivePageVisible);
   useEffect(() => {
-    const start = Math.max(1, activePage - INITIAL_BEFORE);
-    const end = Math.min(604, activePage + INITIAL_AFTER);
-    anchorRef.current = null;
-    pendingJumpPageRef.current = activePage;
-    setWindowRange([start, end]);
-    lastReportedRef.current = activePage;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jumpVersion]);
+    report.current = onActivePageVisible;
+  });
 
-  // Execute pending jump once target page and its predecessor are populated in DOM
+  const first = Math.max(1, center - AROUND);
+  const last = Math.min(LAST_PAGE, center + AROUND);
+  const pages = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+
+  const heightOf = (page: number) => heights.current.get(page) ?? GUESSED_HEIGHT;
+  const heightBetween = (from: number, to: number) => {
+    let sum = 0;
+    for (let page = from; page <= to; page++) sum += heightOf(page);
+    return sum;
+  };
+  const elementOf = (page: number) => streamRef.current?.querySelector<HTMLElement>(`[data-page="${page}"]`);
+
+  const seenJump = useRef(jumpVersion);
   useLayoutEffect(() => {
-    const target = pendingJumpPageRef.current;
-    if (target === null) return;
-    if (!pagesData.has(target)) return;
-    if (target > windowRange[0] && !pagesData.has(target - 1)) return;
-    const targetEl = containerRef.current?.querySelector(`[data-mushaf-page="${target}"]`);
-    if (targetEl) {
-      pendingJumpPageRef.current = null;
-      targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-    }
-  }, [pagesData, windowRange]);
+    if (seenJump.current === jumpVersion) return;
+    seenJump.current = jumpVersion;
+    jumpTo.current = activePage;
+    setCenter(activePage);
+  }, [jumpVersion, activePage]);
 
-  // Fetch all pages currently inside the window (instant from bundled offline cache)
+  const missing = pages.filter((page) => !peekPageVerses(page));
+  const missingKey = missing.join();
   useEffect(() => {
+    if (!missingKey) return;
     let cancelled = false;
-    const [start, end] = windowRange;
-    const missing: number[] = [];
-    for (let p = start; p <= end; p++) {
-      if (!pagesData.has(p)) missing.push(p);
-    }
-    if (missing.length === 0) return;
-
-    void Promise.all(
-      missing.map(async (p) => {
-        try {
-          const ayahs = await fetchPageVerses(p);
-          return [p, ayahs] as const;
-        } catch {
-          return null;
-        }
-      }),
-    ).then((results) => {
-      if (cancelled) return;
-      setPagesData((prev) => {
-        const next = new Map(prev);
-        let changed = false;
-        for (const r of results) {
-          if (r && !next.has(r[0])) {
-            next.set(r[0], r[1]);
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
+    void Promise.allSettled(missing.map(fetchPageVerses)).then(() => {
+      if (!cancelled) pageArrived();
     });
-
     return () => {
       cancelled = true;
     };
-  }, [windowRange, pagesData]);
+  }, [missingKey]);
 
-  // Anchor-based scroll restoration after top prepend (survives async placeholder hydration cleanly)
+  // Land on the asked page once it and the pages above it have their real height
   useLayoutEffect(() => {
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-    const anchorEl = containerRef.current?.querySelector(`[data-mushaf-page="${anchor.page}"]`);
-    if (anchorEl) {
-      const delta = anchorEl.getBoundingClientRect().top - anchor.top;
-      if (Math.abs(delta) > 1) {
-        const scroller = scrollContainerRef?.current;
-        if (scroller) {
-          scroller.scrollTop += delta;
-        } else {
-          window.scrollBy({ top: delta, behavior: 'auto' });
-        }
+    const target = jumpTo.current;
+    if (target === null || target !== center || missing.some((page) => page <= target)) return;
+    jumpTo.current = null;
+    landedOn.current = target;
+    elementOf(target)?.scrollIntoView({ block: 'start' });
+  });
+
+  // From the first touch on, the position belongs to the reader
+  useEffect(() => {
+    const release = () => {
+      landedOn.current = null;
+    };
+    const inputs = ['touchstart', 'wheel', 'mousedown', 'keydown'] as const;
+    inputs.forEach((type) => window.addEventListener(type, release, { passive: true }));
+    return () => inputs.forEach((type) => window.removeEventListener(type, release));
+  }, []);
+
+  // Safari has no scroll anchoring: put the page back where it was
+  useLayoutEffect(() => {
+    const held = heldPlace.current;
+    heldPlace.current = null;
+    if (!held || jumpTo.current !== null) return;
+    const now = elementOf(held.page)?.offsetTop;
+    if (now !== undefined && now !== held.top) window.scrollBy(0, now - held.top);
+  }, [center, missingKey]);
+
+  useEffect(() => {
+    const stream = streamRef.current;
+    if (!stream) return;
+
+    const sizes = new ResizeObserver((entries) => {
+      for (const { target, borderBoxSize } of entries) {
+        heights.current.set(Number((target as HTMLElement).dataset.page), borderBoxSize[0].blockSize);
       }
-    }
-    if (pagesData.has(anchor.waitForPage)) {
-      anchorRef.current = null;
-    }
-  }, [windowRange, pagesData, scrollContainerRef]);
-
-  const isWindowLoaded = (() => {
-    for (let p = windowRange[0]; p <= windowRange[1]; p++) {
-      if (!pagesData.has(p)) return false;
-    }
-    return true;
-  })();
-
-  const appendPages = useCallback(() => {
-    if (!isWindowLoaded) return;
-    setWindowRange(([start, end]) => {
-      if (end >= 604) return [start, end];
-      const nextEnd = Math.min(604, end + 2);
-      const nextStart = nextEnd - start + 1 > MAX_WINDOW_PAGES ? nextEnd - MAX_WINDOW_PAGES + 1 : start;
-      return [nextStart, nextEnd];
+      if (landedOn.current !== null) elementOf(landedOn.current)?.scrollIntoView({ block: 'start' });
     });
-  }, [isWindowLoaded]);
 
-  const prependPages = useCallback(() => {
-    if (!isWindowLoaded || windowRange[0] <= 1) return;
-    const anchorPage = windowRange[0];
-    const anchorEl = containerRef.current?.querySelector(`[data-mushaf-page="${anchorPage}"]`);
-    const nextStart = Math.max(1, windowRange[0] - 2);
-    if (anchorEl) {
-      anchorRef.current = {
-        page: anchorPage,
-        top: anchorEl.getBoundingClientRect().top,
-        waitForPage: nextStart,
-      };
-    }
-    setWindowRange(([, end]) => {
-      const nextEnd = end - nextStart + 1 > MAX_WINDOW_PAGES ? nextStart + MAX_WINDOW_PAGES - 1 : end;
-      return [nextStart, nextEnd];
-    });
-  }, [isWindowLoaded, windowRange]);
+    const moveTo = (page: number) => {
+      if (jumpTo.current !== null || page === center) return;
+      if (!KEEPS_PLACE) {
+        const top = elementOf(page)?.offsetTop;
+        heldPlace.current = top === undefined ? null : { page, top };
+      }
+      startTransition(() => {
+        setCenter(page);
+        report.current(page);
+      });
+    };
 
-  // IntersectionObserver for top/bottom infinite sentinels
-  useEffect(() => {
-    const root = scrollContainerRef?.current ?? null;
-    const observer = new IntersectionObserver(
+    /** A fast fling can outrun the pages: work out which one the line is on from the heights. */
+    const pageInSpacer = (spacer: HTMLElement, line: number) => {
+      const above = spacer.dataset.spacer === 'above';
+      let left = line - spacer.getBoundingClientRect().top;
+      let page = above ? 1 : last + 1;
+      const end = above ? first - 1 : LAST_PAGE;
+      while (page < end && left > heightOf(page)) left -= heightOf(page++);
+      return page;
+    };
+
+    const line = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          if (entry.target === bottomSentinelRef.current) {
-            appendPages();
-          } else if (entry.target === topSentinelRef.current) {
-            prependPages();
-          }
-        }
+        const hit = entries.find((entry) => entry.isIntersecting);
+        if (!hit) return;
+        const element = hit.target as HTMLElement;
+        moveTo(element.dataset.page ? Number(element.dataset.page) : pageInSpacer(element, window.innerHeight * 0.33));
       },
-      { root, rootMargin: '700px 0px', threshold: 0 },
+      { rootMargin: READING_LINE },
     );
 
-    if (topSentinelRef.current) observer.observe(topSentinelRef.current);
-    if (bottomSentinelRef.current) observer.observe(bottomSentinelRef.current);
-    return () => observer.disconnect();
-  }, [appendPages, prependPages, scrollContainerRef, windowRange]);
-
-  // Passive active-page tracking as user scrolls vertically
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const root = scrollContainerRef?.current ?? null;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let bestPage: number | null = null;
-        let bestRatio = 0;
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
-            const p = Number(entry.target.getAttribute('data-mushaf-page'));
-            if (p >= 1 && p <= 604) {
-              bestRatio = entry.intersectionRatio;
-              bestPage = p;
-            }
-          }
-        }
-        if (bestPage !== null && bestPage !== lastReportedRef.current) {
-          lastReportedRef.current = bestPage;
-          onActivePageVisible(bestPage);
-        }
-      },
-      { root, threshold: [0.25, 0.5, 0.75] },
-    );
-
-    const nodes = el.querySelectorAll('[data-mushaf-page]');
-    nodes.forEach((n) => observer.observe(n));
-    return () => observer.disconnect();
-  }, [windowRange, pagesData, onActivePageVisible, scrollContainerRef]);
-
-  const pageNumbers: number[] = [];
-  for (let p = windowRange[0]; p <= windowRange[1]; p++) {
-    pageNumbers.push(p);
-  }
+    for (const child of Array.from(stream.children) as HTMLElement[]) {
+      line.observe(child);
+      if (child.dataset.page) sizes.observe(child);
+    }
+    return () => {
+      line.disconnect();
+      sizes.disconnect();
+    };
+  }, [center]);
 
   return (
-    <div
-      ref={containerRef}
-      className="vertical-mushaf-stream w-full space-y-5"
-      data-testid="vertical-infinite-mushaf"
-    >
-      {/* Top sentinel for seamless upward scrolling */}
-      <div ref={topSentinelRef} className="h-4 flex items-center justify-center">
-        {windowRange[0] > 1 && (
-          <Loader2 className="size-4 animate-spin text-muted-foreground opacity-50" />
-        )}
-      </div>
-
-      {pageNumbers.map((pageNum) => {
-        const ayahs = pagesData.get(pageNum);
-        if (!ayahs || ayahs.length === 0) {
-          return (
-            <div
-              key={pageNum}
-              data-mushaf-page={pageNum}
-              className="mx-auto max-w-3xl rounded-[24px] bg-card/60 px-6 py-16 text-center text-sm text-muted-foreground"
-            >
-              جاري تجهيز صفحة {pageNum}...
-            </div>
-          );
-        }
+    <div ref={streamRef} className="w-full" data-testid="vertical-infinite-mushaf">
+      <div data-spacer="above" style={{ height: heightBetween(1, first - 1) }} />
+      {pages.map((page) => {
+        const ayahs = peekPageVerses(page);
         return (
-          <MushafPageSurface
-            key={pageNum}
-            {...surfaceProps}
-            pageNum={pageNum}
-            pageAyahs={ayahs}
-            showPageDivider
-          />
+          <div key={page} data-page={page} className="mushaf-stream-page pb-4">
+            {ayahs ? (
+              <MushafPageSurface {...surface} pageNum={page} pageAyahs={ayahs} showPageDivider />
+            ) : (
+              <div style={{ height: heightOf(page) }} />
+            )}
+          </div>
         );
       })}
-
-      {/* Bottom sentinel for seamless infinite downward scrolling */}
-      <div ref={bottomSentinelRef} className="h-8 flex items-center justify-center">
-        {windowRange[1] < 604 ? (
-          <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-4 animate-spin text-primary" />
-            <span>جاري تحميل الصفحات التالية...</span>
-          </span>
-        ) : (
-          <span className="text-xs font-bold text-primary">صدق الله العظيم · نهاية المصحف الشريف</span>
-        )}
-      </div>
+      <div data-spacer="below" style={{ height: heightBetween(last + 1, LAST_PAGE) }} />
     </div>
   );
 }

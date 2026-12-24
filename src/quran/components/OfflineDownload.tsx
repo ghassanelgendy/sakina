@@ -3,13 +3,16 @@ import { CheckCircle2, CloudDownload } from 'lucide-react';
 import { getOfflineQuranStatus } from '../services/quranApi';
 import { QuranDownloadHub } from './QuranDownloadHub';
 
+/** Shown only in a browser that has not stored the whole text yet. */
 export function OfflineDownload() {
-  const [cachedCount, setCachedCount] = useState<number>(604);
+  const [cachedCount, setCachedCount] = useState<number | null>(null);
   const [hubOpen, setHubOpen] = useState(false);
 
   useEffect(() => {
     void getOfflineQuranStatus().then((status) => setCachedCount(status.cachedPagesCount));
   }, []);
+
+  if (cachedCount === null || cachedCount >= 604) return null;
 
   return (
     <>
@@ -17,7 +20,7 @@ export function OfflineDownload() {
         <div className="flex items-center gap-2.5 text-[13px] font-bold text-foreground min-w-0">
           <CheckCircle2 size={18} className="shrink-0 text-primary" />
           <span className="truncate">
-            المصحف كامل ({cachedCount} / 604 صفحة) والتفسير متاح بدون إنترنت
+            حُفظت {cachedCount} من 604 صفحة للقراءة بدون إنترنت
           </span>
         </div>
 

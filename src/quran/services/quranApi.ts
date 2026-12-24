@@ -1,4 +1,5 @@
 import { gunzipSync } from 'fflate';
+import { isNativePlatform } from '../../lib/native';
 import { Ayah } from '../types/quran';
 import { SURAHS } from './quranData';
 import { idbGetQuranPage, idbSetQuranPage, idbSetQuranPagesBatch, idbCountQuranPages } from '../../lib/indexedDb';
@@ -15,6 +16,50 @@ type BundledTafsirSurah = [number, string[]];
 // Cache in-memory for instant switching
 const verseCache = new Map<number, Ayah[]>();
 const pageCache = new Map<number, Ayah[]>();
+
+/** A page that is already in memory, without waiting. */
+export const peekPageVerses = (pageNumber: number): Ayah[] | undefined => pageCache.get(pageNumber);
+
+const surahRequests = new Map<number, Promise<Ayah[]>>();
+
+/** One surah from the files the Android build ships (scripts/split-quran-for-android.mjs). */
+function loadBundledSurah(surahNumber: number): Promise<Ayah[]> {
+  const pending = surahRequests.get(surahNumber);
+  if (pending) return pending;
+  const request = (async () => {
+    const response = await fetch(`/data/surah/${surahNumber}.json`);
+    if (!response.ok) throw new Error(`Surah ${surahNumber} is not bundled`);
+    const [rows, tafsir] = (await response.json()) as [BundledUthmaniAyah[], string[]];
+    const ayahs = rows.map(
+      ([number, numberInSurah, textUthmani, juz, page, hizbQuarter], i): Ayah => ({
+        number,
+        numberInSurah,
+        surahNumber,
+        textUthmani,
+        translation: tafsir[i] ?? '',
+        juz,
+        page,
+        hizbQuarter,
+      }),
+    );
+    verseCache.set(surahNumber, ayahs);
+    return ayahs;
+  })();
+  surahRequests.set(surahNumber, request);
+  request.catch(() => surahRequests.delete(surahNumber));
+  return request;
+}
+
+/** A page can hold the end of one surah and the whole of several others. */
+async function loadBundledPage(page: number): Promise<Ayah[]> {
+  const before = SURAHS.filter((s) => s.pageStart < page).slice(-1);
+  const onPage = [...before, ...SURAHS.filter((s) => s.pageStart === page)];
+  const surahs = await Promise.all(onPage.map((s) => loadBundledSurah(s.id)));
+  const ayahs = surahs.flat().filter((ayah) => ayah.page === page);
+  if (ayahs.length === 0) throw new Error(`Page ${page} is not bundled`);
+  pageCache.set(page, ayahs);
+  return ayahs;
+}
 
 let bundledLoadPromise: Promise<boolean> | null = null;
 let bundledLoaded = false;
@@ -169,6 +214,10 @@ export async function getOfflineQuranStatus(): Promise<{
   cachedPagesCount: number;
   totalPages: number;
 }> {
+  // The Android package always contains the full text.
+  if (isNativePlatform()) {
+    return { bundledReady: true, cachedPagesCount: TOTAL_MUSHAF_PAGES, totalPages: TOTAL_MUSHAF_PAGES };
+  }
   const cachedPagesCount = await idbCountQuranPages().catch(() => 0);
   if (bundledLoaded || pageCache.size >= TOTAL_MUSHAF_PAGES) {
     return { bundledReady: true, cachedPagesCount: Math.max(cachedPagesCount, TOTAL_MUSHAF_PAGES), totalPages: TOTAL_MUSHAF_PAGES };
@@ -194,6 +243,10 @@ export async function fetchSurahVerses(surahNumber: number): Promise<Ayah[]> {
   // 1. In-memory cache
   if (verseCache.has(surahNumber)) {
     return verseCache.get(surahNumber)!;
+  }
+  if (isNativePlatform()) {
+    const ayahs = await loadBundledSurah(surahNumber).catch(() => null);
+    if (ayahs) return ayahs;
   }
 
   // 2. Bundled offline dataset (instant zero-network!)
@@ -238,6 +291,10 @@ export async function fetchPageVerses(pageNumber: number): Promise<Ayah[]> {
   // 1. In-memory cache
   if (pageCache.has(p)) {
     return pageCache.get(p)!;
+  }
+  if (isNativePlatform()) {
+    const ayahs = await loadBundledPage(p).catch(() => null);
+    if (ayahs) return ayahs;
   }
 
   // 2. IndexedDB persistent cache (only when dataset version matches)
@@ -434,6 +491,12 @@ export async function findPageForAyah(surahNumber: number, ayahInSurah: number):
     const startP = meta.pageStart;
     const endP = nextMeta ? Math.min(TOTAL_MUSHAF_PAGES, nextMeta.pageStart) : TOTAL_MUSHAF_PAGES;
     if (startP === endP) return startP;
+
+    if (isNativePlatform()) {
+      const ayahs = await loadBundledSurah(surahNumber).catch(() => null);
+      const page = ayahs?.find((a) => a.numberInSurah === ayahInSurah)?.page;
+      if (page) return page;
+    }
 
     for (let p = startP; p <= endP; p++) {
       let ayahs = pageCache.get(p) ?? null;

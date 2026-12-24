@@ -13,9 +13,6 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  /* One smooth cross-fade when the theme flips */
-  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 html,
@@ -304,13 +301,13 @@ body.dark {
 
 /* Day theme accent aliases (base surface/primary/foreground tokens automatically switch in md3-tokens.css) */
 html.light {
-  --sk-accent-text: #0f5641;
-  --sk-accent-solid: #14664e;
-  --sk-accent-deep: #d2f3e4;
+  --sk-accent-text: #085a41;
+  --sk-accent-solid: #0a6b4e;
+  --sk-accent-deep: #c9f0de;
   --sk-gold-text: #7d5800;
   --sk-gold: #a57714;
   --sk-gold-solid: #7d5800;
-  --sk-page: #fcfbf4;
+  --sk-page: #ffffff;
 }
 
 ::selection {
@@ -333,7 +330,6 @@ html.light {
   color: var(--color-foreground);
   text-align: justify;
   text-align-last: center;
-  text-wrap: pretty;
   word-spacing: 0.04em;
 }
 @media (min-width: 640px) {
@@ -347,13 +343,13 @@ html.light {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.9em;
-  height: 1.9em;
-  margin-inline: 0.18em;
-  padding-inline: 0.25em;
+  min-width: 2.2em;
+  height: 2.2em;
+  margin-inline: 0.45em;
+  padding-inline: 0.6em;
   border-radius: 999px;
   font-family: 'Cairo', sans-serif;
-  font-size: 0.42em;
+  font-size: 0.5em;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -377,11 +373,13 @@ html.light {
 }
 /* Marker-style highlights: fill the lower part of the glyph box only,
    so wrapped lines never look boxed in */
+.ayah-text.pressing,
 .ayah-text.hl-active,
 .ayah-text.hl-mem,
 .ayah-text.hl-read {
   box-shadow: inset 0 -0.55em 0 0 var(--hl);
 }
+.pressing,
 .hl-active { --hl: color-mix(in srgb, var(--color-primary) 22%, transparent); }
 .hl-read { --hl: color-mix(in srgb, var(--color-primary) 26%, transparent); }
 .hl-mem { --hl: color-mix(in srgb, var(--sk-gold) 28%, transparent); }
@@ -542,44 +540,13 @@ a {
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
-/* 3D Real-Page Mushaf emulation stage */
-.mushaf-stage {
-  perspective: 1600px;
-  perspective-origin: 50% 50%;
-  overflow: hidden;
-  position: relative;
-}
-.mushaf-sheet-3d {
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
-  background: var(--sk-mushaf-bg);
-  color: var(--sk-mushaf-fg);
-  border-color: var(--sk-mushaf-border);
-}
 .mushaf-paper {
   background: var(--sk-mushaf-bg);
   color: var(--sk-mushaf-fg);
 }
-.mushaf-spine-shadow {
-  pointer-events: none;
-  background: linear-gradient(
-    to left,
-    rgba(0, 0, 0, 0.22) 0%,
-    rgba(0, 0, 0, 0.06) 25%,
-    transparent 65%
-  );
-}
-html.light .mushaf-spine-shadow {
-  background: linear-gradient(
-    to left,
-    rgba(30, 26, 16, 0.16) 0%,
-    rgba(30, 26, 16, 0.04) 28%,
-    transparent 68%
-  );
-}
-.vertical-mushaf-stream {
-  overflow-anchor: none;
+/* Jumping to a page leaves room for the app header and the reader bar */
+.mushaf-stream-page {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 108px);
 }
 
 /* Motion: everything respects reduced-motion */

@@ -44,7 +44,7 @@ export default function LandingRoute({ onEnter, onLogin }: { onEnter: () => void
             <h1 className="text-4xl font-black leading-[1.25] sm:text-6xl">
               اقرأ القرآن
               <br />
-              <span>بسكينة.</span>
+              <span>في أي وقت.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg leading-8 text-foreground/80">
               مصحف للقراءة والحفظ والمراجعة، وأذكارك اليومية في تطبيق واحد هادئ. يعمل من غير إنترنت ويحفظ تقدّمك أولاً بأول.
@@ -117,9 +117,8 @@ export default function LandingRoute({ onEnter, onLogin }: { onEnter: () => void
           </div>
         </section>
 
-        {/* Close: the name returns, large */}
         <section className="mx-auto max-w-6xl px-5 py-20 text-center sm:px-8 md:py-28">
-          <p className="font-arabic-title text-6xl font-black sm:text-8xl">سكينة</p>
+          <p className="text-3xl font-black sm:text-4xl">ابدأ وردك اليوم</p>
           <button
             onClick={onEnter}
             className="mt-10 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-10 text-base font-bold text-primary-foreground transition-transform duration-200 hover:brightness-110 active:scale-[0.98] cursor-pointer"

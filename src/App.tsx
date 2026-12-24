@@ -1,29 +1,25 @@
-import { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from 'react';
 import {
   BookOpenText,
   Clock,
   Headphones,
-  HelpCircle,
+  EllipsisVertical,
   Loader2,
-  Moon,
-  Sparkles,
-  Sun,
-  UserCircle2,
-  WifiOff,
-  Github,
-  Layers,
+  Sunrise,
 } from 'lucide-react';
 import { cn } from './lib/utils';
 import { useAuth } from './hooks/useAuth';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAudioStore } from './stores/useAudioStore';
-import { useAthanStore } from './stores/useAthanStore';
-import { scheduleUpcomingAthanNotifications } from './services/athanNotifications';
+import { Athan, syncAthanAlarms, watchAthanSettings } from './services/athanNotifications';
 import {
   exitNativeApp,
   getNetworkOnline,
   hapticImpact,
   hideNativeSplash,
+  isNativeAndroid,
+  isNativePlatform,
+  runBackHandler,
   subscribeAppResume,
   subscribeBackButton,
   subscribeNetworkStatus,
@@ -32,6 +28,8 @@ import {
 import { animatePillIndicator, animateRouteEnter } from './lib/motion';
 import { GlobalAudioController } from './components/audio/GlobalAudioController';
 import { UnifiedAudioBar } from './components/audio/UnifiedAudioBar';
+import { AthanSetup, shouldOfferAthan } from './components/athan/AthanSetup';
+import { Sheet } from './components/Sheet';
 
 const QuranRoute = lazy(() => import('./routes/Quran'));
 const AthanRoute = lazy(() => import('./routes/Athan'));
@@ -45,15 +43,17 @@ const About = lazy(() => import('./components/About').then((m) => ({ default: m.
 type Tab = 'quran' | 'athan' | 'azkar' | 'audio';
 type View = 'landing' | 'auth' | 'app';
 
+const DARK_QUERY = window.matchMedia('(prefers-color-scheme: dark)');
 const ENTERED_KEY = 'sakina_entered_v1';
-const GUIDE_SEEN_KEY = 'sakina_guide_seen_v1';
 
 const NAV_ITEMS: { id: Tab; label: string; Icon: typeof BookOpenText }[] = [
   { id: 'quran', label: 'المصحف', Icon: BookOpenText },
   { id: 'athan', label: 'الأذان', Icon: Clock },
-  { id: 'azkar', label: 'الأذكار', Icon: Sparkles },
+  { id: 'azkar', label: 'الأذكار', Icon: Sunrise },
   { id: 'audio', label: 'الصوتيات', Icon: Headphones },
 ];
+
+const MENU_ROW = 'flex min-h-14 w-full items-center justify-between gap-4 text-right text-base font-bold cursor-pointer';
 
 function getInitialRoute(): { view: View; tab: Tab } {
   if (typeof window === 'undefined') {
@@ -72,48 +72,46 @@ function getInitialRoute(): { view: View; tab: Tab } {
   const savedTab = localStorage.getItem('active_tab') as Tab | null;
   const validTab: Tab = savedTab && ['quran', 'athan', 'azkar', 'audio'].includes(savedTab) ? savedTab : 'quran';
   return {
-    view: entered ? 'app' : 'landing',
+    // The landing page introduces the website; an installed app opens on its content.
+    view: entered || isNativePlatform() ? 'app' : 'landing',
     tab: validTab,
   };
 }
 
-function shouldShowGuideOnEntry(): boolean {
-  try {
-    return !localStorage.getItem(GUIDE_SEEN_KEY);
-  } catch {
-    return false;
-  }
-}
-
 function RouteLoadingFallback() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center p-8">
-      <div className="flex flex-col items-center gap-3 text-muted-foreground">
-        <Loader2 className="size-7 animate-spin text-primary" />
-        <span className="font-arabic-title text-sm">جاري التحميل...</span>
-      </div>
+    <div role="status" aria-label="جارٍ التحميل" className="flex min-h-[50vh] items-center justify-center">
+      <Loader2 className="size-7 animate-spin text-primary" />
     </div>
   );
 }
 
+type Theme = 'light' | 'dark';
+
+/** Follows the device until the user picks a theme. */
 function useTheme() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'dark';
-    return (localStorage.getItem('theme') as 'light' | 'dark') || 'dark';
-  });
+  const [chosen, setChosen] = useState(() => localStorage.getItem('theme') as Theme | null);
+  const [system, setSystem] = useState<Theme>(() => (DARK_QUERY.matches ? 'dark' : 'light'));
+  const theme = chosen ?? system;
+
+  useEffect(() => {
+    const onChange = () => setSystem(DARK_QUERY.matches ? 'dark' : 'light');
+    DARK_QUERY.addEventListener('change', onChange);
+    return () => DARK_QUERY.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(theme);
-    localStorage.setItem('theme', theme);
     void syncNativeSystemBars(theme);
   }, [theme]);
 
   return {
     theme,
     toggleTheme: () => {
-      void hapticImpact('light');
-      setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+      const next = theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('theme', next);
+      setChosen(next);
     },
   };
 }
@@ -126,10 +124,11 @@ export default function App() {
   const { user, isConfigured } = useAuth();
   const [showGuide, setShowGuide] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const [showAthanSetup, setShowAthanSetup] = useState(shouldOfferAthan);
   const [isOnline, setIsOnline] = useState(true);
   const [snackbar, setSnackbar] = useState<string | null>(null);
   const setCurrentAudioTab = useAudioStore((s) => s.setCurrentTab);
-  const athanStore = useAthanStore();
   const mainRef = useRef<HTMLElement | null>(null);
   const activeNavOrder = useRef<number>(NAV_ITEMS.findIndex((i) => i.id === initial.tab));
   const lastBackPressRef = useRef<number>(0);
@@ -149,22 +148,25 @@ export default function App() {
     return subscribeNetworkStatus(setIsOnline);
   }, []);
 
-  // Re-sync 7-day offline Athan local notifications on app launch & resume
+  // Android keeps a month of prayers; opening the app or changing a setting renews it
   useEffect(() => {
-    const resync = () => {
-      const s = useAthanStore.getState();
-      if (s.notificationsEnabled) {
-        void scheduleUpcomingAthanNotifications(s);
-      }
+    const stopWatching = watchAthanSettings();
+    const stopResume = isNativeAndroid() ? subscribeAppResume(() => void syncAthanAlarms()) : () => {};
+    return () => {
+      stopWatching();
+      stopResume();
     };
-    resync();
-    return subscribeAppResume(resync);
-  }, [athanStore.notificationsEnabled]);
+  }, []);
 
   useEffect(() => {
     // Audio store expects 'quran' | 'azkar' | 'audio'
     setCurrentAudioTab(tab === 'athan' ? 'azkar' : tab);
   }, [tab, setCurrentAudioTab]);
+
+  // A section never inherits how far the last one was scrolled
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab, view]);
 
   // Animate active tab route transition with GSAP
   useEffect(() => {
@@ -201,14 +203,7 @@ export default function App() {
   // Android Hardware Back Button handling
   useEffect(() => {
     return subscribeBackButton(() => {
-      if (showGuide) {
-        setShowGuide(false);
-        return;
-      }
-      if (showAbout) {
-        setShowAbout(false);
-        return;
-      }
+      if (runBackHandler()) return;
       if (view === 'auth') {
         navigate('app', tab);
         return;
@@ -222,10 +217,10 @@ export default function App() {
         exitNativeApp();
       } else {
         lastBackPressRef.current = now;
-        showToast('اضغط مرة أخرى للخروج من سكينة');
+        showToast('اضغط مرة أخرى للخروج');
       }
     });
-  }, [showGuide, showAbout, view, tab]);
+  }, [view, tab]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -237,11 +232,17 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Tapping a notification opens the screen it is about
   useEffect(() => {
-    if (view === 'app' && shouldShowGuideOnEntry()) {
-      setShowGuide(true);
-    }
-  }, [view]);
+    if (!isNativeAndroid()) return;
+    const listener = Athan.addListener('open', ({ route }) => navigate('app', route));
+    return () => void listener.then((handle) => handle.remove());
+  }, []);
+
+  const openFromMenu = (open: () => void) => {
+    setShowMenu(false);
+    open();
+  };
 
   const enterApp = () => {
     try {
@@ -266,7 +267,7 @@ export default function App() {
     );
   }
 
-  const currentNavLabel = NAV_ITEMS.find((i) => i.id === tab)?.label ?? 'سكينة';
+  const currentNavLabel = NAV_ITEMS.find((i) => i.id === tab)?.label;
 
   return (
     <div dir="rtl" className="flex min-h-dvh bg-[var(--md-sys-color-surface)] text-foreground">
@@ -275,11 +276,6 @@ export default function App() {
         aria-label="التنقل الرئيسي"
         className="hidden md:flex fixed inset-y-0 right-0 z-40 w-[84px] flex-col items-center justify-between bg-[var(--md-sys-color-surface-container-low)] py-5 border-l border-[var(--md-sys-color-outline-variant)]/40"
       >
-        <div className="flex flex-col items-center gap-6">
-          <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]">
-            <BookOpenText size={22} />
-          </div>
-
           <nav className="flex flex-col items-center gap-3">
             {NAV_ITEMS.map(({ id, label, Icon }) => {
               const active = tab === id;
@@ -314,100 +310,37 @@ export default function App() {
               );
             })}
           </nav>
-        </div>
 
-        <div className="flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowGuide(true)}
-            aria-label="دليل الاستخدام"
-            className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground cursor-pointer"
-          >
-            <HelpCircle size={20} />
-          </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="تبديل المظهر"
-            className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground cursor-pointer"
-          >
-            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('auth', tab)}
-            aria-label="الحساب"
-            className={cn(
-              'flex size-11 items-center justify-center rounded-full cursor-pointer transition-colors',
-              user
-                ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-                : 'text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground',
-            )}
-            title={isConfigured ? (user ? user.email ?? undefined : 'تسجيل الدخول') : 'وضع محلي فقط'}
-          >
-            <UserCircle2 size={21} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowMenu(true)}
+          aria-label="المزيد"
+          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground cursor-pointer"
+        >
+          <EllipsisVertical size={20} />
+        </button>
       </aside>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col md:pr-[84px]">
-        {/* Material 3 Top App Bar */}
-        <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface)]/95 backdrop-blur-md pt-safe border-b border-[var(--md-sys-color-outline-variant)]/25">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)] md:hidden">
-                <BookOpenText size={17} />
-              </div>
-              <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-arabic-title text-lg font-extrabold text-foreground truncate">سكينة</span>
-                <span className="text-xs font-semibold text-muted-foreground hidden sm:inline">· {currentNavLabel}</span>
-              </div>
-              {!isOnline && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--md-sys-color-tertiary-container)]/70 px-2.5 py-0.5 text-[11px] font-bold text-foreground">
-                  <WifiOff size={11} />
-                  <span>أوفلاين</span>
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0 md:hidden">
+        <header className="sticky top-0 z-30 bg-[var(--md-sys-color-surface)] pt-safe">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 pl-1 pr-4 sm:px-6">
+            <h1 className={cn('font-arabic-title text-xl font-bold', tab === 'quran' && 'sr-only')}>{currentNavLabel}</h1>
+            {/* The Quran screen puts its own tabs here */}
+            <div id="header-slot" className={cn(tab !== 'quran' && 'hidden')} />
+            <div className="flex items-center gap-1">
+              {!isOnline && <span className="text-xs text-muted-foreground">دون إنترنت</span>}
               <button
                 type="button"
-                onClick={() => setShowGuide(true)}
-                aria-label="دليل الاستخدام"
-                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground cursor-pointer"
+                onClick={() => setShowMenu(true)}
+                aria-label="المزيد"
+                className="flex size-12 items-center justify-center rounded-full text-muted-foreground cursor-pointer md:hidden"
               >
-                <HelpCircle size={19} />
-              </button>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label="تبديل المظهر"
-                className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground cursor-pointer"
-              >
-                <span key={theme} className="inline-flex animate-icon-pop">
-                  {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('auth', tab)}
-                aria-label="الحساب"
-                className={cn(
-                  'flex size-10 items-center justify-center rounded-full cursor-pointer',
-                  user
-                    ? 'bg-[var(--md-sys-color-primary-container)] text-[var(--md-sys-color-on-primary-container)]'
-                    : 'text-muted-foreground hover:bg-[var(--md-sys-color-surface-container-high)] hover:text-foreground',
-                )}
-              >
-                <UserCircle2 size={20} />
+                <EllipsisVertical size={20} />
               </button>
             </div>
           </div>
         </header>
-
-        <h1 className="sr-only">سكينة — {currentNavLabel}</h1>
 
         {/* Active Screen */}
         <main
@@ -427,38 +360,6 @@ export default function App() {
             )}
           </Suspense>
         </main>
-
-        {/* Quiet Desktop Footer */}
-        <footer
-          className={cn(
-            'mt-8 bg-[var(--md-sys-color-surface-container-low)] py-6 text-center text-xs text-muted-foreground hidden md:block',
-          )}
-        >
-          <div className="mb-2 font-arabic-title text-sm font-bold text-foreground">سكينة</div>
-          <div className="flex items-center justify-center gap-x-5 gap-y-2 flex-wrap px-4">
-            <a
-              href="https://lifeos.ghassan.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 py-1 hover:text-foreground transition-colors"
-            >
-              <Layers size={13} />
-              <span>جزء من مشروع lifeOS</span>
-            </a>
-            <a
-              href="https://github.com/ghassanelgendy/sakina"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 py-1 hover:text-foreground transition-colors"
-            >
-              <Github size={13} />
-              <span>الكود المصدري</span>
-            </a>
-            <button onClick={() => setShowAbout(true)} className="py-1 hover:text-foreground transition-colors cursor-pointer">
-              عن التطبيق والمصادر
-            </button>
-          </div>
-        </footer>
       </div>
 
       {/* Global Audio Engine & Docked Unified Bar */}
@@ -479,7 +380,7 @@ export default function App() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => navigate('app', id)}
-                className="flex min-h-[56px] flex-col items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
+                className="flex min-h-[56px] flex-col items-center justify-center gap-1 cursor-pointer "
               >
                 <div
                   data-nav-pill={active ? id : undefined}
@@ -514,6 +415,35 @@ export default function App() {
         >
           {snackbar}
         </div>
+      )}
+
+      {showMenu && (
+        <Sheet title="المزيد" onClose={() => setShowMenu(false)}>
+          <div className="divide-y divide-[var(--md-sys-color-outline-variant)]/40">
+            <button type="button" role="switch" aria-checked={theme === 'dark'} onClick={toggleTheme} className={MENU_ROW}>
+              <span>الوضع الداكن</span>
+              <span className="font-normal text-muted-foreground">{theme === 'dark' ? 'مفعّل' : 'متوقف'}</span>
+            </button>
+            {isConfigured && (
+              <button type="button" onClick={() => openFromMenu(() => navigate('auth', tab))} className={MENU_ROW}>
+                <span>{user ? 'الحساب' : 'تسجيل الدخول'}</span>
+                <span dir="auto" className="truncate font-normal text-muted-foreground">
+                  {user?.email ?? 'لمزامنة تقدمك'}
+                </span>
+              </button>
+            )}
+            <button type="button" onClick={() => openFromMenu(() => setShowGuide(true))} className={MENU_ROW}>
+              دليل الاستخدام
+            </button>
+            <button type="button" onClick={() => openFromMenu(() => setShowAbout(true))} className={MENU_ROW}>
+              عن التطبيق
+            </button>
+          </div>
+        </Sheet>
+      )}
+
+      {showAthanSetup && (
+        <AthanSetup onClose={() => setShowAthanSetup(false)} onChooseCity={() => navigate('app', 'athan')} />
       )}
 
       <Suspense fallback={null}>

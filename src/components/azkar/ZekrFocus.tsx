@@ -12,7 +12,7 @@ import {
   VolumeX,
   Type,
   Smartphone,
-  Sparkles,
+  CircleDashed,
   Search,
   X,
   Layers,
@@ -316,7 +316,7 @@ export function ZekrFocus({
               title="السبحة الإلكترونية"
               className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
             >
-              <Sparkles size={16} />
+              <CircleDashed size={16} />
             </button>
           )}
 
@@ -419,7 +419,7 @@ export function ZekrFocus({
         ))}
 
         {/* Scrollable container for the text - spacious & centered */}
-        <div className="relative z-10 flex w-full max-w-2xl flex-1 flex-col items-center justify-center overflow-y-auto overscroll-contain px-2 sm:px-6 py-2 text-center my-auto">
+        <div className="relative z-10 flex w-full max-w-2xl flex-1 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain px-2 sm:px-6 py-2 text-center my-auto">
           <p
             className={cn(
               'font-arabic-quran whitespace-pre-line text-foreground select-none leading-[2.1] sm:leading-[2.25] tracking-normal transition-all duration-150',
@@ -578,7 +578,7 @@ export function ZekrFocus({
       {/* Category Bottom Sheet Modal for Mobile */}
       {showCategorySheet && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 animate-in fade-in duration-200"
           onClick={() => setShowCategorySheet(false)}
         >
           <div
@@ -656,7 +656,7 @@ export function ZekrFocus({
       {/* Settings & Font Size Sheet */}
       {showSettingsSheet && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 animate-in fade-in duration-200"
           onClick={() => setShowSettingsSheet(false)}
         >
           <div

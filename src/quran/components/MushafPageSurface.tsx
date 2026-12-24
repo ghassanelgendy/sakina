@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Award, Bookmark, BookmarkPlus, EyeOff, Target } from 'lucide-react';
 import { Ayah, MemorizationStatus, RepeatSettings } from '../types/quran';
 import { SURAHS } from '../services/quranData';
@@ -120,7 +120,6 @@ export interface MushafPageSurfaceProps {
   idPrefix?: '' | 'fs-';
   hiddenAyahs: Set<number>;
   onRevealHiddenAyah: (globalAyahNum: number) => void;
-  pressingAyah: number | null;
   memorizationMarker?: WirdMarkerRef;
   readingMarker?: WirdMarkerRef;
   getVerseMastery?: (surahNumber: number, ayahNumber: number) => { status: MemorizationStatus; masteryScore: number } | null;
@@ -153,6 +152,75 @@ export interface MushafPageSurfaceProps {
   showPageDivider?: boolean;
 }
 
+const HANDLERS = [
+  'onSelectSurah',
+  'onSelectAyah',
+  'wasLongPress',
+  'startLongPress',
+  'cancelLongPress',
+  'openAyahContextMenu',
+  'onRevealHiddenAyah',
+  'onBookmarkAyah',
+  'onSetMemorizationMarker',
+  'onSetReadingMarker',
+  'onMarkMemorized',
+  'onShowToast',
+  'onDoubleClick',
+] as const;
+
+type SurfaceHandlers = Pick<MushafPageSurfaceProps, (typeof HANDLERS)[number]>;
+
+/** The same functions on every render, always running the newest version: a page never re-renders for a handler. */
+export function useStableSurfaceHandlers(handlers: SurfaceHandlers): SurfaceHandlers {
+  const latest = useRef(handlers);
+  latest.current = handlers;
+  return useMemo(() => {
+    const stable: Record<string, unknown> = {};
+    for (const name of HANDLERS) {
+      if (!latest.current[name]) continue;
+      stable[name] = (...args: unknown[]) => (latest.current[name] as (...a: unknown[]) => unknown)(...args);
+    }
+    return stable as unknown as SurfaceHandlers;
+  }, []);
+}
+
+/** Which ayah of this page is selected and which ends the study range, as far as the page shows it. */
+function marksOnPage(p: MushafPageSurfaceProps): string {
+  const { pageAyahs, surahNumber, effectiveSurahId, currentAyahIndex, endAyah } = p;
+  const selected = pageAyahs.findIndex(
+    (a) => a.numberInSurah === currentAyahIndex && (a.surahNumber === surahNumber || a.surahNumber === effectiveSurahId),
+  );
+  const end = pageAyahs.findIndex((a) => a.numberInSurah === endAyah && a.surahNumber === surahNumber);
+  const audio = p.repeatSettings.blindMode ? `${p.isAudioPlaying}${p.isDelaying}` : '';
+  return `${selected}|${selected >= 0 ? `${surahNumber}${p.showTranslation}` : ''}|${end}|${audio}`;
+}
+
+const LOOK = [
+  'pageNum',
+  'pageAyahs',
+  'showTajweed',
+  'isVoiceWordTrackingActive',
+  'hiddenAyahs',
+  'memorizationMarker',
+  'readingMarker',
+  'getVerseMastery',
+  'fontSizeScale',
+  'fullscreen',
+  'mushafTint',
+  'className',
+  'showPageDivider',
+] as const satisfies readonly (keyof MushafPageSurfaceProps)[];
+
+/** Every scroll step and audio tick reaches all mounted pages; only those that change are drawn again. */
+function looksTheSame(before: MushafPageSurfaceProps, after: MushafPageSurfaceProps): boolean {
+  return (
+    LOOK.every((key) => before[key] === after[key]) &&
+    before.repeatSettings.blindMode === after.repeatSettings.blindMode &&
+    (!after.isVoiceWordTrackingActive || before.renderVoiceTrackedAyah === after.renderVoiceTrackedAyah) &&
+    marksOnPage(before) === marksOnPage(after)
+  );
+}
+
 export const MushafPageSurface = React.memo(function MushafPageSurface({
   pageNum,
   pageAyahs,
@@ -171,7 +239,6 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
   idPrefix = '',
   hiddenAyahs,
   onRevealHiddenAyah,
-  pressingAyah,
   memorizationMarker,
   readingMarker,
   getVerseMastery,
@@ -284,7 +351,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                       data-ayah={ayah.numberInSurah}
                       onClick={() => {
                         if (wasLongPress(ayah.numberInSurah)) return;
-                        if (ayah.surahNumber !== surahNumber) onSelectSurah(ayah.surahNumber);
+                        onSelectSurah(ayah.surahNumber);
                         onSelectAyah(ayah.numberInSurah);
                       }}
                       onPointerDown={(e) => startLongPress(e, ayah.numberInSurah, ayahSurah, pageAyahs)}
@@ -302,7 +369,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                               : isActive
                                 ? 'hl-active'
                                 : ''
-                      } ${pressingAyah === ayah.numberInSurah ? 'hl-active' : ''}`}
+                      }`}
                     >
                       {isVoiceWordTrackingActive ? (
                         renderVoiceTrackedAyah(ayah, wordIdPrefix)
@@ -324,7 +391,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                     <span
                       onClick={() => {
                         if (wasLongPress(ayah.numberInSurah)) return;
-                        if (ayah.surahNumber !== surahNumber) onSelectSurah(ayah.surahNumber);
+                        onSelectSurah(ayah.surahNumber);
                         onSelectAyah(ayah.numberInSurah);
                       }}
                       onPointerDown={(e) => startLongPress(e, ayah.numberInSurah, ayahSurah, pageAyahs)}
@@ -474,4 +541,4 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
       </div>
     </article>
   );
-});
+}, looksTheSame);

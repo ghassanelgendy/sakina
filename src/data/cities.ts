@@ -178,4 +178,7 @@ export const CITIES: CityOption[] = [
   { id: 'tokyo', nameAr: 'طوكيو', countryAr: 'اليابان', lat: 35.6762, lng: 139.6503, tz: 'Asia/Tokyo', method: 'MuslimWorldLeague' },
 ];
 
-export const DEFAULT_CITY: CityOption = CITIES[0]; // Makkah Al-Mukarramah
+const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The first listed city in the phone's own time zone, or Makkah. */
+export const DEFAULT_CITY: CityOption = CITIES.find((city) => city.tz === deviceTimeZone) ?? CITIES[0];

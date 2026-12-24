@@ -26,7 +26,7 @@ export function showNowPlaying(info: NowPlaying): void {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: info.title,
       artist: info.artist,
-      album: 'سكينة',
+      album: 'القرآن الكريم',
     });
   }
   navigator.mediaSession.playbackState = info.playing ? 'playing' : 'paused';

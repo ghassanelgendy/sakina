@@ -26,7 +26,7 @@ export interface AthanSettingsState {
   autoPlayInApp: boolean;
 
   setCity: (city: CityOption) => void;
-  setCustomCoords: (coords: { lat: number; lng: number; label: string; tz: string }) => void;
+  setCustomCoords: (place: { lat: number; lng: number; label: string; tz: string; method?: CalculationMethodId }) => void;
   setCalculationMethod: (method: CalculationMethodId) => void;
   setMadhab: (madhab: MadhabId) => void;
   setAdjustment: (prayer: PrayerId, minutes: number) => void;
@@ -123,8 +123,8 @@ export const useAthanStore = create<AthanSettingsState>((set, get) => ({
     savePersisted(get());
   },
 
-  setCustomCoords: (coords) => {
-    set({ customCoords: coords, useGps: true });
+  setCustomCoords: ({ method, ...customCoords }) => {
+    set((s) => ({ customCoords, useGps: true, calculationMethod: method ?? s.calculationMethod }));
     savePersisted(get());
   },
 

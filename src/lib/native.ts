@@ -1,9 +1,12 @@
-import { Capacitor } from '@capacitor/core';
+import { useEffect, useRef } from 'react';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Network } from '@capacitor/network';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { StatusBar, Style } from '@capacitor/status-bar';
+
+/** android/app/src/main/java/app/sakina/quran/ShellPlugin.java */
+const Shell = registerPlugin<{ setBackground(options: { color: string }): Promise<void> }>('Shell');
 
 export const isNativePlatform = () => Capacitor.isNativePlatform();
 export const isNativeAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -63,10 +66,9 @@ export async function hapticNotification(type: 'success' | 'warning' | 'error' =
 export async function syncNativeSystemBars(theme: 'light' | 'dark'): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    const bgColor = theme === 'dark' ? '#0c1613' : '#f5f6ef';
-    // Dark theme needs light icons (Style.Dark in Capacitor means dark background / light text)
-    await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
-    await StatusBar.setBackgroundColor({ color: bgColor });
+    // Dark style means light icons, on both the status and the navigation bar.
+    await SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    await Shell.setBackground({ color: theme === 'dark' ? '#0c1613' : '#ffffff' });
   } catch {
     // Ignore on unsupported web/API combinations
   }
@@ -167,4 +169,29 @@ export function subscribeNetworkStatus(cb: (online: boolean) => void): () => voi
     removed = true;
     if (removeFn) void removeFn();
   };
+}
+
+const backHandlers: (() => void)[] = [];
+
+/** While active, the Android back button runs this instead of leaving the screen. Last opened wins. */
+export function useBackHandler(active: boolean, onBack: () => void): void {
+  const latest = useRef(onBack);
+  useEffect(() => {
+    latest.current = onBack;
+  });
+  useEffect(() => {
+    if (!active) return;
+    const handler = () => latest.current();
+    backHandlers.push(handler);
+    return () => {
+      backHandlers.splice(backHandlers.indexOf(handler), 1);
+    };
+  }, [active]);
+}
+
+/** Runs the topmost back handler. False when nothing is open. */
+export function runBackHandler(): boolean {
+  const handler = backHandlers.at(-1);
+  handler?.();
+  return Boolean(handler);
 }

@@ -913,45 +913,35 @@ export const AUDIO_CATALOG: AudioTrack[] = [
 
 let cachedFullCatalog: AudioTrack[] | null = null;
 
-export function useFullAudioCatalog(): {
-  catalog: AudioTrack[];
-  isLoading: boolean;
-  totalCount: number;
-} {
+let catalogRequest: Promise<AudioTrack[]> | null = null;
+
+/** The full catalog ships with the app; the short built-in list covers a failed read. */
+export function loadFullAudioCatalog(): Promise<AudioTrack[]> {
+  catalogRequest ??= fetch('/data/audioCatalog.json')
+    .then((res) => {
+      if (!res.ok) throw new Error('Catalog not ready');
+      return res.json();
+    })
+    .then((data: AudioTrack[]) => {
+      if (!Array.isArray(data) || data.length === 0) throw new Error('Catalog is empty');
+      cachedFullCatalog = data;
+      return data;
+    })
+    .catch(() => {
+      catalogRequest = null;
+      return AUDIO_CATALOG;
+    });
+  return catalogRequest;
+}
+
+export function useFullAudioCatalog(): AudioTrack[] {
   const [catalog, setCatalog] = useState<AudioTrack[]>(() => cachedFullCatalog || AUDIO_CATALOG);
-  const [isLoading, setIsLoading] = useState(!cachedFullCatalog);
-
   useEffect(() => {
-    if (cachedFullCatalog) {
-      setCatalog(cachedFullCatalog);
-      setIsLoading(false);
-      return;
-    }
-
-    let isMounted = true;
-    fetch('/data/audioCatalog.json')
-      .then((res) => {
-        if (!res.ok) throw new Error('Catalog not ready');
-        return res.json();
-      })
-      .then((data: AudioTrack[]) => {
-        if (!isMounted) return;
-        if (Array.isArray(data) && data.length > 0) {
-          cachedFullCatalog = data;
-          setCatalog(data);
-        }
-      })
-      .catch(() => {
-        // Graceful fallback to initial bundled tracks
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-
+    let mounted = true;
+    void loadFullAudioCatalog().then((tracks) => mounted && setCatalog(tracks));
     return () => {
-      isMounted = false;
+      mounted = false;
     };
   }, []);
-
-  return { catalog, isLoading, totalCount: catalog.length };
+  return catalog;
 }

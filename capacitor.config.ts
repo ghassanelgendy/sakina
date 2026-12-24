@@ -10,28 +10,17 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    captureInput: true,
     webContentsDebuggingEnabled: false,
     backgroundColor: '#0c1613',
   },
   plugins: {
     SplashScreen: {
       launchAutoHide: false,
-      launchShowDuration: 2500,
-      backgroundColor: '#0c1613',
-      androidSplashResourceName: 'splash',
-      androidScaleType: 'CENTER_CROP',
-      showSpinner: false,
+      // Its logo and colours are in android/app/src/main/res/values/styles.xml
     },
-    StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#0c1613',
-      overlaysWebView: false,
-    },
-    LocalNotifications: {
-      smallIcon: 'ic_stat_sakina',
-      iconColor: '#1C6B52',
-      sound: 'athan_makkah.mp3',
+    SystemBars: {
+      // index.html already asks for viewport-fit=cover; saying so here avoids a jump on launch.
+      initialViewportFitValueHint: 'cover',
     },
   },
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Award, Target, X } from 'lucide-react';
 import { Reciter, RepeatSettings, HifdhRecord, LifeOSIntegrationProps, KhatmahPlan, ReadingWirdPlan } from '../types/quran';
@@ -12,33 +12,6 @@ import { RevisionScheduler } from './RevisionScheduler';
 import { KhatmahPlannerView } from './KhatmahPlannerView';
 
 const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
-const HADITH_LAST_SHOWN_KEY = 'quran_hadith_last_shown_v1';
-const HADITH_CURRENT_INDEX_KEY = 'quran_hadith_current_idx_v1';
-const HADITH_SEEN_HISTORY_KEY = 'quran_hadith_seen_history_v1';
-
-const QURAN_HADITHS = [
-  { text: 'خَيْرُكُمْ مَنْ تَعَلَّمَ القُرْآنَ وَعَلَّمَهُ', narrator: 'رواه البخاري' },
-  { text: 'اقْرَؤُوا القُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ القِيَامَةِ شَفِيعًا لِأَصْحَابِهِ', narrator: 'رواه مسلم' },
-  { text: 'الَّذِي يَقْرَأُ القُرْآنَ وَهُوَ مَاهِرٌ بِهِ مَعَ السَّفَرَةِ الكِرَامِ البَرَرَةِ، وَالَّذِي يَقْرَأُ القُرْآنَ وَيَتَتَعْتَعُ فِيهِ وَهُوَ عَلَيْهِ شَاقٌّ لَهُ أَجْرَانِ', narrator: 'متفق عليه' },
-  { text: 'إِنَّ اللَّهَ يَرْفَعُ بِهَذَا الكِتَابِ أَقْوَامًا وَيَضَعُ بِهِ آخَرِينَ', narrator: 'رواه مسلم' },
-  { text: 'يُقَالُ لِصَاحِبِ القُرْآنِ: اقْرَأْ وَارْتَقِ وَرَتِّلْ كَمَا كُنْتَ تُرَتِّلُ فِي الدُّنْيَا، فَإِنَّ مَنْزِلَتَكَ عِنْدَ آخِرِ آيَةٍ تَقْرَؤُهَا', narrator: 'رواه الترمذي وأبو داود' },
-  { text: 'مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالحَسَنَةُ بِعَشْرِ أَمْثَالِهَا', narrator: 'رواه الترمذي' },
-  { text: 'مَثَلُ المُؤْمِنِ الَّذِي يَقْرَأُ القُرْآنَ كَمَثَلِ الأُتْرُجَّةِ؛ رِيحُهَا طَيِّبٌ وَطَعْمُهَا طَيِّبٌ', narrator: 'متفق عليه' },
-  { text: 'تَعَاهَدُوا هَذَا القُرْآنَ، فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَلُّتًا مِنَ الإِبِلِ فِي عُقُلِهَا', narrator: 'متفق عليه' },
-  { text: 'لا حَسَدَ إِلا فِي اثْنَتَيْنِ: رَجُلٌ آتَاهُ اللَّهُ القُرْآنَ فَهُوَ يَقُومُ بِهِ آنَاءَ اللَّيْلِ وَآنَاءَ النَّهَارِ', narrator: 'متفق عليه' },
-  { text: 'إِنَّ الَّذِي لَيْسَ فِي جَوْفِهِ شَيْءٌ مِنَ القُرْآنِ كَالْبَيْتِ الخَرِبِ', narrator: 'رواه الترمذي' },
-  { text: 'أَبْشِرُوا؛ فَإِنَّ هَذَا القُرْآنَ طَرَفُهُ بِيَدِ اللَّهِ، وَطَرَفُهُ بِأَيْدِيكُمْ، فَتَمَسَّكُوا بِهِ', narrator: 'رواه الطبراني وصححه الألباني' },
-  { text: 'الصِّيَامُ وَالقُرْآنُ يَشْفَعَانِ لِلْعَبْدِ يَوْمَ القِيَامَةِ', narrator: 'رواه أحمد وصححه الألباني' },
-  { text: 'مَنْ سَرَّهُ أَنْ يُحِبَّ اللَّهَ وَرَسُولَهُ فَلْيَقْرَأْ فِي المُصْحَفِ', narrator: 'رواه أبو نعيم وحسنه الألباني' },
-  { text: 'أَفَلا يَغْدُو أَحَدُكُمْ إِلَى المَسْجِدِ فَيَعْلَمَ أَوْ يَقْرَأَ آيَتَيْنِ مِنْ كِتَابِ اللَّهِ عَزَّ وَجَلَّ خَيْرٌ لَهُ مِنْ نَاقَتَيْنِ', narrator: 'رواه مسلم' },
-  { text: 'يَجِيءُ القُرْآنُ يَوْمَ القِيَامَةِ فَيَقُولُ: يَا رَبِّ حَلِّهِ، فَيُلْبَسُ تَاجَ الكَرَامَةِ، ثُمَّ يَقُولُ: يَا رَبِّ زِدْهُ، فَيُلْبَسُ حُلَّةَ الكَرَامَةِ', narrator: 'رواه الترمذي' },
-  { text: 'القُرْآنُ حُجَّةٌ لَكَ أَوْ عَلَيْكَ', narrator: 'رواه مسلم' },
-  { text: 'مَنْ قَرَأَ القُرْآنَ وَعَمِلَ بِمَا فِيهِ أُلْبِسَ وَالِدَاهُ تَاجًا يَوْمَ القِيَامَةِ ضَوْؤُهُ أَحْسَنُ مِنْ ضَوْءِ الشَّمْسِ', narrator: 'رواه أبو داود' },
-  { text: 'مَا اجْتَمَعَ قَوْمٌ فِي بَيْتٍ مِنْ بُيُوتِ اللَّهِ يَتْلُونَ كِتَابَ اللَّهِ وَيَتَدَارَسُونَهُ بَيْنَهُمْ إِلَّا نَزَلَتْ عَلَيْهِمُ السَّكِينَةُ وَغَشِيَتْهُمُ الرَّحْمَةُ', narrator: 'رواه مسلم' },
-  { text: 'زَيِّنُوا القُرْآنَ بِأَصْوَاتِكُمْ، فَإِنَّ الصَّوْتَ الحَسَنَ يَزِيدُ القُرْآنَ حُسْنًا', narrator: 'رواه الحاكم وأبو داود' },
-  { text: 'اقْرَؤُوا الزَّهْرَاوَيْنِ: البَقَرَةَ وَسُورَةَ آلِ عِمْرَانَ، فَإِنَّهُمَا تَأْتِيَانِ يَوْمَ القِيَامَةِ كَأَنَّهُمَا غَمَامَتَانِ تُحَاجَّانِ عَنْ أَصْحَابِهِمَا', narrator: 'رواه مسلم' },
-];
-
 const getSurahForPage = (page: number) => {
   let found = SURAHS[0];
   for (const s of SURAHS) {
@@ -73,66 +46,31 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     return 'reader';
   });
 
-  const [showHadithModal, setShowHadithModal] = useState(false);
-  const [currentHadithIdx, setCurrentHadithIdx] = useState(0);
-  const [isMobile, setIsMobile] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.innerWidth < 768;
-  });
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  // Every tab opens at its top. Coming back to the same mushaf page returns to the same line.
+  const readerPlace = useRef({ page: '', top: 0 });
+  const openTab = (next: typeof activeTab) => {
+    if (activeTab === 'reader') {
+      readerPlace.current = { page: localStorage.getItem('quran_active_page_v1') ?? '', top: window.scrollY };
+    }
+    setActiveTab(next);
+  };
+  const shownTab = useRef(activeTab);
+  useLayoutEffect(() => {
+    if (shownTab.current === activeTab) return;
+    shownTab.current = activeTab;
+    const { page, top } = readerPlace.current;
+    const samePage = page === localStorage.getItem('quran_active_page_v1');
+    const streaming = localStorage.getItem('quran_reading_flow_v1') === 'vertical';
+    if (activeTab === 'reader' && streaming) return; // it scrolls to its page by itself
+    window.scrollTo(0, activeTab === 'reader' && samePage ? top : 0);
+  }, [activeTab]);
 
   // Full-screen reading mode shared with the reader + audio player bar so the
   // player can collapse to its small state while reading full-screen.
   const [readerFullscreen, setReaderFullscreen] = useState(false);
 
-  // 12-Hour Non-Repeating Hadith Dialog logic (Mobile Only - Never on PC)
-  useEffect(() => {
-    try {
-      if (typeof window === 'undefined' || window.innerWidth >= 768) {
-        setShowHadithModal(false);
-        return;
-      }
-
-      const now = Date.now();
-      const twelveHoursMs = 12 * 60 * 60 * 1000;
-      const lastShown = Number(localStorage.getItem(HADITH_LAST_SHOWN_KEY) || 0);
-      const isElapsed = !lastShown || now - lastShown >= twelveHoursMs;
-
-      if (isElapsed) {
-        let seen: number[] = [];
-        try {
-          const raw = localStorage.getItem(HADITH_SEEN_HISTORY_KEY);
-          if (raw) seen = JSON.parse(raw);
-        } catch {}
-
-        let available = QURAN_HADITHS.map((_, i) => i).filter((i) => !seen.includes(i));
-        if (available.length === 0) {
-          const lastSeen = seen[seen.length - 1];
-          seen = [];
-          available = QURAN_HADITHS.map((_, i) => i).filter((i) => i !== lastSeen);
-        }
-
-        const chosenIdx = available[Math.floor(Math.random() * available.length)];
-        const updatedSeen = [...seen, chosenIdx];
-
-        setCurrentHadithIdx(chosenIdx);
-        localStorage.setItem(HADITH_CURRENT_INDEX_KEY, chosenIdx.toString());
-        localStorage.setItem(HADITH_SEEN_HISTORY_KEY, JSON.stringify(updatedSeen));
-        localStorage.setItem(HADITH_LAST_SHOWN_KEY, now.toString());
-        setShowHadithModal(true);
-      } else {
-        const savedIdx = Number(localStorage.getItem(HADITH_CURRENT_INDEX_KEY) || 0);
-        setCurrentHadithIdx(savedIdx >= 0 && savedIdx < QURAN_HADITHS.length ? savedIdx : 0);
-      }
-    } catch {}
-  }, []);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setHeaderSlot(document.getElementById('header-slot')), []);
 
   // Selection state
   const [selectedSurah, setSelectedSurah] = useState<number>(() => {
@@ -643,80 +581,37 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     };
   }, []);
 
-  const currentHadith = QURAN_HADITHS[currentHadithIdx] || QURAN_HADITHS[0];
-
   return (
     <div dir="rtl" className="flex flex-col font-arabic-body text-right">
-      {/* Section tabs — sit directly under the Material 3 top app bar */}
-      <header
-        className={`sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 w-full bg-background/95 backdrop-blur-sm px-3 ${
-          activeTab === 'reader' ? 'mb-1' : 'mb-3'
-        }`}
-      >
-        <div className="max-w-2xl mx-auto w-full">
-          <div dir="rtl" role="tablist" className="flex items-stretch justify-center gap-2">
+      {headerSlot &&
+        createPortal(
+          <div role="tablist" aria-label="أقسام المصحف" className="flex font-arabic-title">
             {([
-              { id: 'reader' as const, label: 'المصحف', Icon: BookOpen },
-              { id: 'khatmah' as const, label: 'الختمة', Icon: Target },
-              { id: 'revision' as const, label: 'المراجعة', Icon: Calendar },
-            ]).map(({ id, label, Icon }) => (
+              { id: 'reader' as const, label: 'المصحف' },
+              { id: 'khatmah' as const, label: 'الختمة' },
+              { id: 'revision' as const, label: 'المراجعة' },
+            ]).map(({ id, label }) => (
               <button
                 key={id}
+                type="button"
                 role="tab"
                 aria-selected={activeTab === id}
-                onClick={() => setActiveTab(id)}
-                className={`relative h-11 px-4 text-sm font-bold transition-colors duration-200 flex items-center gap-2 cursor-pointer ${
-                  activeTab === id ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                onClick={() => openTab(id)}
+                className={`h-14 border-b-2 px-3 text-base font-bold cursor-pointer ${
+                  activeTab === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground'
                 }`}
               >
-                <Icon className={`size-4 shrink-0 transition-colors ${activeTab === id ? 'text-primary' : ''}`} />
-                <span>{label}</span>
-                <span
-                  className={`absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary transition-transform duration-300 ease-out origin-center ${
-                    activeTab === id ? 'scale-x-100' : 'scale-x-0'
-                  }`}
-                />
+                {label}
               </button>
             ))}
-          </div>
-        </div>
-      </header>
-
-      {/* Daily hadith (mobile only) */}
-      {isMobile &&
-        showHadithModal &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4 bg-black/60 animate-in fade-in duration-300 md:hidden font-arabic-title"
-            onClick={() => setShowHadithModal(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl bg-popover p-6 space-y-5 text-center overscroll-contain animate-in fade-in slide-in-from-bottom-5 duration-300 ease-out"
-            >
-              <p className="text-sm font-bold text-primary">حديث اليوم في فضل القرآن</p>
-
-              <blockquote className="font-arabic-quran text-2xl text-foreground leading-[2.2] select-none">
-                «{currentHadith.text}»
-              </blockquote>
-
-              <p className="text-sm text-muted-foreground">{currentHadith.narrator}</p>
-
-              <button
-                onClick={() => setShowHadithModal(false)}
-                className="w-full h-12 rounded-full bg-primary text-primary-foreground text-sm font-bold active:scale-[0.98] transition-transform cursor-pointer"
-              >
-                متابعة القراءة
-              </button>
-            </div>
           </div>,
-          document.body
+          headerSlot
         )}
 
       {/* Main Content Body */}
       <main
         className={`flex-1 max-w-6xl w-full mx-auto pb-32 md:pb-40 text-right ${
-          activeTab === 'reader' ? 'px-2 sm:px-4 md:px-6 pt-1 sm:pt-2 space-y-3' : 'p-4 md:p-6 space-y-6'
+          activeTab === 'reader' ? 'px-2 sm:px-4 md:px-6 space-y-3' : 'p-4 md:p-6 space-y-6'
         }`}
       >
         {activeTab === 'khatmah' && (
@@ -769,7 +664,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             onSetReadingMarker={handleSetReadingMarker}
             onSyncMemorization={handleSyncMemorization}
             onSyncReading={handleSyncReading}
-            onOpenHalqahNote={() => setActiveTab('khatmah')}
+            onOpenHalqahNote={() => openTab('khatmah')}
             onBookmarkAyah={onBookmarkAyah}
             onTogglePlayPause={audio.togglePlayPause}
             onPauseAudio={audio.pause}

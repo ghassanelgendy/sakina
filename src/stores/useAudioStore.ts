@@ -1,3 +1,4 @@
+import { deleteSavedTrack, saveTrack } from '../lib/nativePlayer';
 import { create } from 'zustand';
 import type { AudioTrack, TrackPlaybackProgress } from '../types/audio';
 import type { Reciter, RepeatSettings } from '../quran/types/quran';
@@ -92,7 +93,15 @@ export interface AudioState {
   sleepTimerMinutes: number | null;
   sleepTimerEndsAt: number | null;
   offlineTrackIds: string[];
+  /** Percent saved so far, for tracks being downloaded right now. */
+  downloads: Record<string, number>;
   isExpanded: boolean;
+  isBuffering: boolean;
+  playbackError: string | null;
+  /** Bumped by playTrack; tells the audio engine to load currentTrack. */
+  loadRequest: number;
+  /** Set by seek and skip, so the engine can tell a jump from ordinary progress. */
+  seekRequest: { time: number } | null;
 
   // Progress, Favorites & Following
   playbackProgress: Record<string, TrackPlaybackProgress>;
@@ -125,10 +134,10 @@ export interface AudioState {
   setPlaybackRate: (rate: number) => void;
   setSleepTimer: (minutes: number | null) => void;
   setIsExpanded: (expanded: boolean) => void;
-  setCurrentTime: (time: number) => void;
-  setDuration: (dur: number) => void;
-  setIsPlaying: (playing: boolean) => void;
-  markTrackOffline: (id: string, offline: boolean) => void;
+  downloadTrack: (track: AudioTrack) => Promise<void>;
+  removeDownload: (track: AudioTrack) => Promise<void>;
+  setOfflineTrackIds: (ids: string[]) => void;
+  setDownloadPercent: (id: string, percent: number | null) => void;
 
   // User Library Actions
   saveTrackProgress: (trackId: string, position: number, duration: number) => void;
@@ -213,7 +222,12 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   sleepTimerMinutes: null,
   sleepTimerEndsAt: null,
   offlineTrackIds: initialOffline,
+  downloads: {},
   isExpanded: false,
+  isBuffering: false,
+  playbackError: null,
+  loadRequest: 0,
+  seekRequest: null,
 
   playbackProgress: initialProgress,
   lastPlayedTrackId: initialLastTrackId,
@@ -257,7 +271,11 @@ export const useAudioStore = create<AudioState>((set, get) => ({
       currentTrack: track,
       playlist: list,
       isPlaying: true,
+      isBuffering: true,
+      playbackError: null,
+      loadRequest: state.loadRequest + 1,
       currentTime: initialPos,
+      duration: track.duration,
       lastPlayedTrackId: track.id,
       activeSource: 'podcast',
       forcedMode: 'podcast',
@@ -302,12 +320,12 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     }
   },
 
-  seek: (time) => set({ currentTime: time }),
+  seek: (time) => set({ currentTime: time, seekRequest: { time } }),
 
   skip: (seconds) => {
     const state = get();
     const newTime = Math.max(0, Math.min(state.duration, state.currentTime + seconds));
-    set({ currentTime: newTime });
+    get().seek(newTime);
   },
 
   nextTrack: () => {
@@ -322,7 +340,7 @@ export const useAudioStore = create<AudioState>((set, get) => ({
     const { currentTrack, playlist, currentTime } = get();
     if (!currentTrack || playlist.length <= 1) return;
     if (currentTime > 3) {
-      set({ currentTime: 0 });
+      get().seek(0);
       return;
     }
     const currentIndex = playlist.findIndex((t) => t.id === currentTrack.id);
@@ -351,19 +369,33 @@ export const useAudioStore = create<AudioState>((set, get) => ({
   },
 
   setIsExpanded: (expanded) => set({ isExpanded: expanded }),
-  setCurrentTime: (time) => set({ currentTime: time }),
-  setDuration: (dur) => set({ duration: dur }),
-  setIsPlaying: (playing) => set({ isPlaying: playing }),
 
-  markTrackOffline: (id, offline) => {
-    const { offlineTrackIds } = get();
-    const next = offline
-      ? [...new Set([...offlineTrackIds, id])]
-      : offlineTrackIds.filter((tId) => tId !== id);
-    set({ offlineTrackIds: next });
+  downloadTrack: async (track) => {
+    if (track.id in get().downloads) return;
+    get().setDownloadPercent(track.id, 0);
     try {
-      localStorage.setItem(OFFLINE_TRACKS_KEY, JSON.stringify(next));
+      await saveTrack(track);
+      get().setOfflineTrackIds([...new Set([...get().offlineTrackIds, track.id])]);
+    } finally {
+      get().setDownloadPercent(track.id, null);
+    }
+  },
+
+  removeDownload: async (track) => {
+    await deleteSavedTrack(track);
+    get().setOfflineTrackIds(get().offlineTrackIds.filter((id) => id !== track.id));
+  },
+
+  setOfflineTrackIds: (ids) => {
+    set({ offlineTrackIds: ids });
+    try {
+      localStorage.setItem(OFFLINE_TRACKS_KEY, JSON.stringify(ids));
     } catch {}
+  },
+
+  setDownloadPercent: (id, percent) => {
+    const { [id]: _previous, ...rest } = get().downloads;
+    set({ downloads: percent === null ? rest : { ...rest, [id]: percent } });
   },
 
   saveTrackProgress: (trackId, position, duration) => {

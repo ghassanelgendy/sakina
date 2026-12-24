@@ -4,4 +4,10 @@
     <string name="title_activity_main">سكينة</string>
     <string name="package_name">app.sakina.quran</string>
     <string name="custom_url_scheme">app.sakina.quran</string>
+
+    <string name="athan_stop">إيقاف الأذان</string>
+    <string name="athan_channel_full">الأذان الكامل</string>
+    <string name="athan_channel_full_description">يُرفع الأذان كاملاً عند دخول وقت الصلاة</string>
+    <string name="athan_channel_short">تنبيه قصير</string>
+    <string name="athan_channel_short_description">تكبيرة قصيرة عند دخول وقت الصلاة</string>
 </resources>

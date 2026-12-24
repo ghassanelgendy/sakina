@@ -79,7 +79,6 @@ export default function AuthRoute({ onBack }: { onBack: () => void }) {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
               <BookOpenText size={20} />
             </div>
-            <span className="font-arabic-title text-lg font-bold">سكينة</span>
           </div>
 
           <div className="relative mx-auto w-full max-w-sm text-center space-y-4">
@@ -111,13 +110,6 @@ export default function AuthRoute({ onBack }: { onBack: () => void }) {
             <ArrowLeft size={15} className="rotate-180" />
             <span>العودة للتطبيق</span>
           </button>
-
-          <div className="md:hidden mb-8 flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <BookOpenText size={18} />
-            </div>
-            <span className="font-arabic-title text-base font-bold">سكينة</span>
-          </div>
 
           {user ? (
             <>

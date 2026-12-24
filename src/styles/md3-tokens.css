@@ -52,31 +52,31 @@ html.dark {
 }
 
 html.light {
-  /* MD3 Surfaces — Warm Mushaf Parchment */
-  --md-sys-color-surface: #f5f6ef;
-  --md-sys-color-surface-dim: #e1e4d9;
+  /* MD3 Surfaces: white, with clear green steps above it */
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-dim: #dcebe3;
   --md-sys-color-surface-bright: #ffffff;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #eff2ea;
-  --md-sys-color-surface-container: #e9ede3;
-  --md-sys-color-surface-container-high: #e1e6db;
-  --md-sys-color-surface-container-highest: #d9dfd3;
+  --md-sys-color-surface-container-low: #f4faf7;
+  --md-sys-color-surface-container: #ebf6f0;
+  --md-sys-color-surface-container-high: #e0f1e8;
+  --md-sys-color-surface-container-highest: #d2e9dd;
 
   /* MD3 Accent Roles */
-  --md-sys-color-primary: #14664e;
+  --md-sys-color-primary: #0a6b4e;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #a8f2d3;
+  --md-sys-color-primary-container: #b4f0d6;
   --md-sys-color-on-primary-container: #002117;
 
-  --md-sys-color-secondary: #4a6359;
+  --md-sys-color-secondary: #3f6254;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #d0e9de;
-  --md-sys-color-on-secondary-container: #0d201a;
+  --md-sys-color-secondary-container: #bfe9d6;
+  --md-sys-color-on-secondary-container: #06281c;
 
   /* Tertiary: Restrained Memorization Gold */
-  --md-sys-color-tertiary: #7d5800;
+  --md-sys-color-tertiary: #a87400;
   --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #ffdfa0;
+  --md-sys-color-tertiary-container: #ffdf9b;
   --md-sys-color-on-tertiary-container: #261900;
 
   /* Error */
@@ -86,15 +86,15 @@ html.light {
   --md-sys-color-on-error-container: #410002;
 
   /* Text & Outlines */
-  --md-sys-color-on-surface: #111c18;
-  --md-sys-color-on-surface-variant: #41524c;
-  --md-sys-color-outline: #707f78;
-  --md-sys-color-outline-variant: #c4d0c9;
+  --md-sys-color-on-surface: #0b1c15;
+  --md-sys-color-on-surface-variant: #41574d;
+  --md-sys-color-outline: #6d8479;
+  --md-sys-color-outline-variant: #bfd8cb;
 
   /* Mushaf Reading Paper */
-  --sk-mushaf-bg: #fcfbf4;
-  --sk-mushaf-fg: #13201b;
-  --sk-mushaf-border: #e5e2d2;
+  --sk-mushaf-bg: #ffffff;
+  --sk-mushaf-fg: #0b1c15;
+  --sk-mushaf-border: #d9eae1;
 }
 
 /* Optional Mushaf paper tints */
