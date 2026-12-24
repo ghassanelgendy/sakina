@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
+import { useBackHandler } from '../../lib/native';
 
 interface AudioPlayerBarProps {
   reciter: Reciter;
@@ -84,6 +85,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   forceSmall = false,
 }) => {
   const [showSettingsDrawer, setShowSettingsDrawer] = useState(false);
+  useBackHandler(showSettingsDrawer, () => setShowSettingsDrawer(false));
   // Hide the floating bar on scroll-down (compact mobile UX), matching the main dashboard bottom bar
   const [isBarHidden, setIsBarHidden] = useState(false);
   const lastScrollTopRef = useRef(0);

@@ -15,8 +15,8 @@ public class AthanReceiver extends BroadcastReceiver {
         } else if (AthanScheduler.ACTION_STOP.equals(action)) {
             AthanScheduler.dismiss(context);
         } else {
-            // Boot, app update, clock change, exact-alarm permission change.
-            AthanScheduler.armNext(context);
+            // Boot, app update, clock change, exact-alarm permission change. A prayer may have come due meanwhile.
+            AthanScheduler.onAlarm(context);
         }
     }
 }

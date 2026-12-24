@@ -2805,7 +2805,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   { id: 'bookmark', label: 'حفظ الآية في الملاحظات', icon: <BookmarkPlus className="size-4 text-emerald-500" /> },
                   { id: 'tafseer', label: 'تفسير الآية (التفسير الميسر)', icon: <Sparkles className="size-4 text-primary" /> },
                   { id: 'hide', label: 'إخفاء الآية (لهذه الجلسة)', icon: <EyeOff className="size-4 text-muted-foreground" /> },
-                ] as const).map((item) => {
+                ] as const).filter((item) => item.id !== 'bookmark' || onBookmarkAyah).map((item) => {
                   const isHovered = hoveredMenuAction === item.id;
                   return (
                     <button

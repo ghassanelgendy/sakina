@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, RotateCcw, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { useBackHandler } from '../../lib/native';
 import { useAzkarStore } from '../../stores/useAzkarStore';
 
 const DEFAULT_PRESETS = [
@@ -27,6 +28,8 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
     toggleHaptic,
     toggleSound,
   } = useAzkarStore();
+
+  useBackHandler(isOpen, onClose);
 
   const [isCompletedAnim, setIsCompletedAnim] = useState(false);
   const [isPopping, setIsPopping] = useState(false);

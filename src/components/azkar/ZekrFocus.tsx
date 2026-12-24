@@ -14,7 +14,6 @@ import {
   Smartphone,
   CircleDashed,
   Search,
-  X,
   Layers,
   Settings2,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import { cn } from '../../lib/utils';
 import type { AzkarItem } from '../../types/azkar';
 import { useAzkarStore } from '../../stores/useAzkarStore';
 import { stripTashkeel } from '../../hooks/useAzkar';
+import { Sheet } from '../Sheet';
 import { chime, vibrate } from './feedback';
 
 export interface ZekrFocusProps {
@@ -229,6 +229,58 @@ export function ZekrFocus({
     stripTashkeel(c.name).includes(stripTashkeel(categorySearch))
   );
 
+  const categorySheet = showCategorySheet && (
+    <Sheet title="أقسام الأذكار" onClose={() => setShowCategorySheet(false)}>
+      {/* Category Search Input */}
+      <div className="relative">
+        <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <input
+          type="text"
+          value={categorySearch}
+          onChange={(e) => setCategorySearch(e.target.value)}
+          placeholder="ابحث عن قسم..."
+          className="h-12 w-full rounded-xl bg-secondary/80 pr-9 pl-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+
+      {/* Category List */}
+      <div className="mt-3 space-y-1.5">
+        {filteredCategories.map((cat) => {
+          const isSelected = currentCategoryName === cat.name;
+          return (
+            <button
+              key={cat.name}
+              onClick={() => {
+                if (onSelectCategory) onSelectCategory(cat.name);
+                setShowCategorySheet(false);
+                setCategorySearch('');
+              }}
+              className={cn(
+                'flex w-full items-center justify-between rounded-xl px-4 py-3 text-right text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                isSelected
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-secondary/50 hover:bg-secondary text-foreground'
+              )}
+            >
+              <span>{cat.name}</span>
+              <span
+                className={cn(
+                  'text-xs rounded-full px-2 py-0.5',
+                  isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {cat.count} ذكر
+              </span>
+            </button>
+          );
+        })}
+        {filteredCategories.length === 0 && (
+          <p className="text-center text-sm text-muted-foreground py-6">لا يوجد قسم يطابق البحث</p>
+        )}
+      </div>
+    </Sheet>
+  );
+
   // All completed view
   if (allDone) {
     return (
@@ -272,6 +324,7 @@ export function ZekrFocus({
             </button>
           )}
         </div>
+        {categorySheet}
       </div>
     );
   }
@@ -575,190 +628,89 @@ export function ZekrFocus({
         </div>
       </div>
 
-      {/* Category Bottom Sheet Modal for Mobile */}
-      {showCategorySheet && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 animate-in fade-in duration-200"
-          onClick={() => setShowCategorySheet(false)}
-        >
-          <div
-            className="flex max-h-[82dvh] w-full flex-col rounded-t-3xl bg-card p-5 shadow-2xl animate-in slide-in-from-bottom duration-250"
-            onClick={(e) => e.stopPropagation()}
-            dir="rtl"
-          >
-            {/* Sheet Handle */}
-            <div className="mx-auto h-1.5 w-12 rounded-full bg-border/80 mb-3" />
+      {categorySheet}
 
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
-              <div className="flex items-center gap-2">
-                <Layers size={18} className="text-primary" />
-                <h3 className="text-base font-bold text-foreground">أقسام الأذكار</h3>
-              </div>
-              <button
-                onClick={() => setShowCategorySheet(false)}
-                className="flex size-8 items-center justify-center rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Category Search Input */}
-            <div className="relative mt-3">
-              <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-              <input
-                type="text"
-                value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
-                placeholder="ابحث عن قسم..."
-                className="h-10 w-full rounded-xl bg-secondary/80 pr-9 pl-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-
-            {/* Category List */}
-            <div className="mt-3 overflow-y-auto space-y-1.5 pr-1 flex-1">
-              {filteredCategories.map((cat) => {
-                const isSelected = currentCategoryName === cat.name;
-                return (
+      {showSettingsSheet && (
+        <Sheet title="إعدادات القراءة والتجربة" onClose={() => setShowSettingsSheet(false)}>
+          <div className="space-y-4">
+            {/* Font Size */}
+            <div>
+              <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-2">
+                <Type size={14} /> حجم الخط
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {(['sm', 'base', 'lg', 'xl'] as const).map((sz) => (
                   <button
-                    key={cat.name}
-                    onClick={() => {
-                      if (onSelectCategory) onSelectCategory(cat.name);
-                      setShowCategorySheet(false);
-                      setCategorySearch('');
-                    }}
+                    key={sz}
+                    onClick={() => setFontSize(sz)}
                     className={cn(
-                      'flex w-full items-center justify-between rounded-xl px-4 py-3 text-right text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
-                      isSelected
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'bg-secondary/50 hover:bg-secondary text-foreground'
+                      'h-11 rounded-xl text-sm font-bold uppercase transition-all duration-150 cursor-pointer active:scale-95 border',
+                      fontSize === sz
+                        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                        : 'bg-secondary/60 text-muted-foreground border-border hover:text-foreground'
                     )}
                   >
-                    <span>{cat.name}</span>
-                    <span
-                      className={cn(
-                        'text-xs rounded-full px-2 py-0.5',
-                        isSelected ? 'bg-primary-foreground/20 text-primary-foreground' : 'text-muted-foreground'
-                      )}
-                    >
-                      {cat.count} ذكر
-                    </span>
+                    {sz === 'sm' ? 'صغير' : sz === 'base' ? 'متوسط' : sz === 'lg' ? 'كبير' : 'كبير جداً'}
                   </button>
-                );
-              })}
-              {filteredCategories.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-6">لا يوجد قسم يطابق البحث</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Settings & Font Size Sheet */}
-      {showSettingsSheet && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60 animate-in fade-in duration-200"
-          onClick={() => setShowSettingsSheet(false)}
-        >
-          <div
-            className="flex w-full flex-col rounded-t-3xl bg-card p-5 shadow-2xl animate-in slide-in-from-bottom duration-250 max-h-[80dvh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-            dir="rtl"
-          >
-            <div className="mx-auto h-1.5 w-12 rounded-full bg-border/80 mb-3" />
-
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
-              <div className="flex items-center gap-2">
-                <Settings2 size={18} className="text-primary" />
-                <h3 className="text-base font-bold text-foreground">إعدادات القراءة والتجربة</h3>
+                ))}
               </div>
+            </div>
+
+            {/* Toggles */}
+            <div className="space-y-2 pt-2">
               <button
-                onClick={() => setShowSettingsSheet(false)}
-                className="flex size-8 items-center justify-center rounded-full hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                type="button"
+                onClick={toggleTashkeel}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
+                  showTashkeel
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : 'border-border bg-secondary/40 text-foreground'
+                )}
               >
-                <X size={18} />
+                <span>إظهار التشكيل والحركات</span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
+                  {showTashkeel ? 'مفعل' : 'معطل'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleHaptic}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
+                  hapticFeedback
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : 'border-border bg-secondary/40 text-foreground'
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <Smartphone size={16} />
+                  <span>الاهتزاز اللمسي مع كل عدّة</span>
+                </span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
+                  {hapticFeedback ? 'مفعل' : 'معطل'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleAutoAdvance}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
+                  autoAdvance
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : 'border-border bg-secondary/40 text-foreground'
+                )}
+              >
+                <span>الانتقال التلقائي عند اكتمال العدد</span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
+                  {autoAdvance ? 'مفعل' : 'معطل'}
+                </span>
               </button>
             </div>
-
-            <div className="space-y-4 pt-4">
-              {/* Font Size */}
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-2">
-                  <Type size={14} /> حجم الخط
-                </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {(['sm', 'base', 'lg', 'xl'] as const).map((sz) => (
-                    <button
-                      key={sz}
-                      onClick={() => setFontSize(sz)}
-                      className={cn(
-                        'h-11 rounded-xl text-sm font-bold uppercase transition-all duration-150 cursor-pointer active:scale-95 border',
-                        fontSize === sz
-                          ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                          : 'bg-secondary/60 text-muted-foreground border-border hover:text-foreground'
-                      )}
-                    >
-                      {sz === 'sm' ? 'صغير' : sz === 'base' ? 'متوسط' : sz === 'lg' ? 'كبير' : 'كبير جداً'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Toggles */}
-              <div className="space-y-2 pt-2">
-                <button
-                  type="button"
-                  onClick={toggleTashkeel}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
-                    showTashkeel
-                      ? 'border-primary/40 bg-primary/10 text-primary'
-                      : 'border-border bg-secondary/40 text-foreground'
-                  )}
-                >
-                  <span>إظهار التشكيل والحركات</span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
-                    {showTashkeel ? 'مفعل' : 'معطل'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleHaptic}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
-                    hapticFeedback
-                      ? 'border-primary/40 bg-primary/10 text-primary'
-                      : 'border-border bg-secondary/40 text-foreground'
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <Smartphone size={16} />
-                    <span>الاهتزاز اللمسي مع كل عدّة</span>
-                  </span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
-                    {hapticFeedback ? 'مفعل' : 'معطل'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleAutoAdvance}
-                  className={cn(
-                    'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
-                    autoAdvance
-                      ? 'border-primary/40 bg-primary/10 text-primary'
-                      : 'border-border bg-secondary/40 text-foreground'
-                  )}
-                >
-                  <span>الانتقال التلقائي عند اكتمال العدد</span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
-                    {autoAdvance ? 'مفعل' : 'معطل'}
-                  </span>
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );

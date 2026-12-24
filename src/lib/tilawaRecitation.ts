@@ -11,6 +11,7 @@ import type {
   WordRef,
 } from '@tilawa/core';
 import type { PreparedMicrophone } from '@tilawa/core/web';
+import { isNativePlatform } from './native';
 
 export type TilawaTierPreference = 'auto' | 'full' | 'lite';
 
@@ -148,7 +149,7 @@ export function formatTilawaFailure(err: unknown): string {
   }
   if (name === 'MicrophoneError' || reason === 'denied' || reason === 'unavailable' || reason === 'insecure-context') {
     if (reason === 'denied') {
-      return 'يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح لبدء التلاوة المباشرة.';
+      return `يرجى السماح بصلاحية الميكروفون من ${isNativePlatform() ? 'إعدادات التطبيق' : 'إعدادات المتصفح'} لبدء التلاوة المباشرة.`;
     }
     if (reason === 'insecure-context') {
       return 'التتبع الصوتي المباشر يتطلب اتصالاً آمناً (HTTPS أو localhost).';
@@ -208,14 +209,14 @@ const TILAWA_ORIGIN_BASE = 'https://tilawa.dev/v1/';
 /**
  * Where to download the model and reference from, best first. Some networks time out reaching
  * tilawa.dev, so our own domain relays it (see the `/tilawa` rewrite in vercel.json & vite.config.ts);
- * the direct address stays as the fallback.
+ * the direct address stays as the fallback. The Android app has no such relay and goes direct.
  */
 export function tilawaAssetBases(origin: string): string[] {
-  return [`${origin}/tilawa/`, TILAWA_ORIGIN_BASE];
+  return isNativePlatform() ? [TILAWA_ORIGIN_BASE] : [`${origin}/tilawa/`, TILAWA_ORIGIN_BASE];
 }
 
 const NETWORK_FAILURE_RE =
-  /failed to fetch|load failed|networkerror|network (error|request failed|connection was lost)|dynamically imported module|importing a module script failed|truncated|\b(408|429|5\d\d) fetching/i;
+  /failed to fetch|load failed|networkerror|network (error|request failed|connection was lost)|dynamically imported module|importing a module script failed|truncated|\b(404|408|429|5\d\d) fetching/i;
 
 export function isTilawaNetworkError(err: unknown): boolean {
   if (err instanceof Error && err.name === 'AbortError') return false;
