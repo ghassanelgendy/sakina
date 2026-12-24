@@ -67,7 +67,7 @@ function DownloadItemRow({ label, subtitle, urls }: { label: string; subtitle?: 
                 else void files.start();
               }}
               className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform',
+                'inline-flex min-h-12 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold cursor-pointer active:scale-95 transition-transform',
                 files.busy
                   ? 'bg-destructive/15 text-destructive'
                   : 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]',
@@ -86,7 +86,7 @@ function DownloadItemRow({ label, subtitle, urls }: { label: string; subtitle?: 
                 void hapticImpact('medium');
                 void files.remove();
               }}
-              className="flex size-9 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-muted-foreground hover:text-destructive cursor-pointer"
+              className="flex size-12 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-muted-foreground hover:text-destructive cursor-pointer"
             >
               <Trash2 size={14} />
             </button>
@@ -134,6 +134,7 @@ export function QuranDownloadHub({
   const [refreshingText, setRefreshingText] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const [clearingAudio, setClearingAudio] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -171,6 +172,11 @@ export function QuranDownloadHub({
   };
 
   const handleClearAllAudio = async () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    setConfirmClear(false);
     setClearingAudio(true);
     try {
       if (typeof caches !== 'undefined') {
@@ -214,7 +220,7 @@ export function QuranDownloadHub({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex size-10 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-muted-foreground hover:text-foreground cursor-pointer"
+            className="flex size-12 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -244,7 +250,7 @@ export function QuranDownloadHub({
                 type="button"
                 disabled={!isOnline || refreshingText}
                 onClick={() => void handleRefreshText()}
-                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--md-sys-color-surface-container)] px-3 text-xs font-bold text-foreground disabled:opacity-40 cursor-pointer"
+                className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full bg-[var(--md-sys-color-surface-container)] px-3 text-xs font-bold text-foreground disabled:opacity-40 cursor-pointer"
               >
                 <RefreshCw size={13} className={refreshingText ? 'animate-spin' : ''} />
                 <span>تحديث</span>
@@ -284,7 +290,7 @@ export function QuranDownloadHub({
                   type="button"
                   onClick={() => setTab(t.id)}
                   className={cn(
-                    'min-h-9 rounded-full transition-colors cursor-pointer',
+                    'min-h-12 rounded-full transition-colors cursor-pointer',
                     tab === t.id
                       ? 'bg-[var(--md-sys-color-primary)] text-[var(--md-sys-color-on-primary)]'
                       : 'text-muted-foreground hover:text-foreground',
@@ -357,9 +363,10 @@ export function QuranDownloadHub({
               type="button"
               disabled={clearingAudio}
               onClick={() => void handleClearAllAudio()}
-              className="shrink-0 rounded-full bg-destructive/15 px-3.5 py-2 text-xs font-bold text-destructive cursor-pointer disabled:opacity-50"
+              onBlur={() => setConfirmClear(false)}
+              className="min-h-12 shrink-0 rounded-full bg-destructive/15 px-4 text-xs font-bold text-destructive cursor-pointer disabled:opacity-50"
             >
-              {clearingAudio ? 'جاري المسح...' : 'مسح'}
+              {clearingAudio ? 'جارٍ المسح' : confirmClear ? 'تأكيد المسح' : 'مسح'}
             </button>
           </div>
         </div>

@@ -3,7 +3,6 @@ apply plugin: 'com.android.application'
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
-def media3Version = rootProject.ext.media3Version
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
@@ -14,15 +13,23 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// An unsigned bundle builds without complaint and is only refused at upload.
+gradle.taskGraph.whenReady { graph ->
+    def packagesRelease = graph.allTasks.any { it.project == project && it.name in ['packageRelease', 'packageReleaseBundle'] }
+    if (packagesRelease && !keystorePropertiesFile.exists()) {
+        throw new GradleException('android/keystore.properties is missing: the release would be unsigned')
+    }
+}
+
 android {
-    namespace = "app.sakina.quran"
+    namespace = "app.husnmaab.quran"
     compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        applicationId "app.sakina.quran"
+        applicationId "app.husnmaab.quran"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 10401
-        versionName "1.4.1"
+        versionCode 10000
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += ["ar", "en"]
         aaptOptions {
@@ -47,9 +54,7 @@ android {
             shrinkResources true
             debuggable false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            if (keystorePropertiesFile.exists()) {
-                signingConfig signingConfigs.release
-            }
+            signingConfig signingConfigs.release
         }
     }
 
@@ -66,8 +71,6 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "com.google.android.material:material:1.13.0"
-    implementation "androidx.media3:media3-exoplayer:$media3Version"
-    implementation "androidx.media3:media3-session:$media3Version"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

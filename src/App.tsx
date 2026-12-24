@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from 're
 import {
   BookOpenText,
   Clock,
-  Headphones,
   EllipsisVertical,
   Loader2,
   Sunrise,
@@ -10,7 +9,6 @@ import {
 import { cn } from './lib/utils';
 import { useAuth } from './hooks/useAuth';
 import { useAzkarRealtime } from './hooks/useAzkar';
-import { useAudioStore } from './stores/useAudioStore';
 import { Athan, syncAthanAlarms, watchAthanSettings } from './services/athanNotifications';
 import {
   exitNativeApp,
@@ -26,7 +24,6 @@ import {
   syncNativeSystemBars,
 } from './lib/native';
 import { animatePillIndicator, animateRouteEnter } from './lib/motion';
-import { GlobalAudioController } from './components/audio/GlobalAudioController';
 import { UnifiedAudioBar } from './components/audio/UnifiedAudioBar';
 import { AthanSetup, shouldOfferAthan } from './components/athan/AthanSetup';
 import { Sheet } from './components/Sheet';
@@ -34,13 +31,13 @@ import { Sheet } from './components/Sheet';
 const QuranRoute = lazy(() => import('./routes/Quran'));
 const AthanRoute = lazy(() => import('./routes/Athan'));
 const AzkarRoute = lazy(() => import('./routes/Azkar'));
-const AudioRoute = lazy(() => import('./routes/Audio'));
 const LandingRoute = lazy(() => import('./routes/Landing'));
 const AuthRoute = lazy(() => import('./routes/Auth'));
 const Guide = lazy(() => import('./components/Guide').then((m) => ({ default: m.Guide })));
+const Privacy = lazy(() => import('./components/Privacy').then((m) => ({ default: m.Privacy })));
 const About = lazy(() => import('./components/About').then((m) => ({ default: m.About })));
 
-type Tab = 'quran' | 'athan' | 'azkar' | 'audio';
+type Tab = 'quran' | 'athan' | 'azkar';
 type View = 'landing' | 'auth' | 'app';
 
 const DARK_QUERY = window.matchMedia('(prefers-color-scheme: dark)');
@@ -50,7 +47,6 @@ const NAV_ITEMS: { id: Tab; label: string; Icon: typeof BookOpenText }[] = [
   { id: 'quran', label: 'المصحف', Icon: BookOpenText },
   { id: 'athan', label: 'الأذان', Icon: Clock },
   { id: 'azkar', label: 'الأذكار', Icon: Sunrise },
-  { id: 'audio', label: 'الصوتيات', Icon: Headphones },
 ];
 
 const MENU_ROW = 'flex min-h-14 w-full items-center justify-between gap-4 text-right text-base font-bold cursor-pointer';
@@ -63,14 +59,13 @@ function getInitialRoute(): { view: View; tab: Tab } {
   if (cleanPath === 'azkar') return { view: 'app', tab: 'azkar' };
   if (cleanPath === 'athan') return { view: 'app', tab: 'athan' };
   if (cleanPath === 'quran') return { view: 'app', tab: 'quran' };
-  if (cleanPath === 'audio') return { view: 'app', tab: 'audio' };
   if (cleanPath === 'auth') {
     const saved = localStorage.getItem('active_tab') as Tab | null;
-    return { view: 'auth', tab: saved && ['quran', 'athan', 'azkar', 'audio'].includes(saved) ? saved : 'quran' };
+    return { view: 'auth', tab: saved && ['quran', 'athan', 'azkar'].includes(saved) ? saved : 'quran' };
   }
   const entered = localStorage.getItem(ENTERED_KEY);
   const savedTab = localStorage.getItem('active_tab') as Tab | null;
-  const validTab: Tab = savedTab && ['quran', 'athan', 'azkar', 'audio'].includes(savedTab) ? savedTab : 'quran';
+  const validTab: Tab = savedTab && ['quran', 'athan', 'azkar'].includes(savedTab) ? savedTab : 'quran';
   return {
     // The landing page introduces the website; an installed app opens on its content.
     view: entered || isNativePlatform() ? 'app' : 'landing',
@@ -124,11 +119,11 @@ export default function App() {
   const { user, isConfigured } = useAuth();
   const [showGuide, setShowGuide] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showAthanSetup, setShowAthanSetup] = useState(shouldOfferAthan);
   const [isOnline, setIsOnline] = useState(true);
   const [snackbar, setSnackbar] = useState<string | null>(null);
-  const setCurrentAudioTab = useAudioStore((s) => s.setCurrentTab);
   const mainRef = useRef<HTMLElement | null>(null);
   const activeNavOrder = useRef<number>(NAV_ITEMS.findIndex((i) => i.id === initial.tab));
   const lastBackPressRef = useRef<number>(0);
@@ -158,11 +153,6 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    // Audio store expects 'quran' | 'azkar' | 'audio'
-    setCurrentAudioTab(tab === 'athan' ? 'azkar' : tab);
-  }, [tab, setCurrentAudioTab]);
-
   // A section never inherits how far the last one was scrolled
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -174,7 +164,7 @@ export default function App() {
     const nextIdx = NAV_ITEMS.findIndex((i) => i.id === tab);
     const dir = nextIdx > activeNavOrder.current ? 'forward' : nextIdx < activeNavOrder.current ? 'back' : 'none';
     activeNavOrder.current = nextIdx;
-    animateRouteEnter(mainRef.current, dir);
+    animateRouteEnter(mainRef.current, dir, tab === 'quran');
     const pill = document.querySelector(`[data-nav-pill="${tab}"]`);
     if (pill) animatePillIndicator(pill);
   }, [tab, view]);
@@ -353,17 +343,14 @@ export default function App() {
               <QuranRoute />
             ) : tab === 'athan' ? (
               <AthanRoute />
-            ) : tab === 'azkar' ? (
-              <AzkarRoute />
             ) : (
-              <AudioRoute />
+              <AzkarRoute />
             )}
           </Suspense>
         </main>
       </div>
 
-      {/* Global Audio Engine & Docked Unified Bar */}
-      <GlobalAudioController />
+      {/* Recitation controls, shown while the Quran screen is open */}
       <UnifiedAudioBar />
 
       {/* Mobile Material 3 Bottom Navigation Bar */}
@@ -371,7 +358,7 @@ export default function App() {
         aria-label="شريط التنقل السفلي"
         className="md:hidden fixed inset-x-0 bottom-0 z-50 bg-[var(--md-sys-color-surface-container)] border-t border-[var(--md-sys-color-outline-variant)]/40 pb-safe"
       >
-        <div className="mx-auto grid h-[72px] max-w-md grid-cols-4 items-center px-2">
+        <div className="mx-auto grid h-[72px] max-w-md grid-cols-3 items-center px-2">
           {NAV_ITEMS.map(({ id, label, Icon }) => {
             const active = tab === id;
             return (
@@ -438,6 +425,9 @@ export default function App() {
             <button type="button" onClick={() => openFromMenu(() => setShowAbout(true))} className={MENU_ROW}>
               عن التطبيق
             </button>
+            <button type="button" onClick={() => openFromMenu(() => setShowPrivacy(true))} className={MENU_ROW}>
+              سياسة الخصوصية
+            </button>
           </div>
         </Sheet>
       )}
@@ -449,6 +439,7 @@ export default function App() {
       <Suspense fallback={null}>
         {showGuide && <Guide onClose={() => setShowGuide(false)} />}
         {showAbout && <About onClose={() => setShowAbout(false)} />}
+        {showPrivacy && <Privacy onClose={() => setShowPrivacy(false)} />}
       </Suspense>
     </div>
   );

@@ -1,11 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
+import { isNativePlatform } from './native';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 // Both are optional: without them the app still works fully offline/local-only
 // (favorites, progress, and khatmah plans just live in this browser only).
-export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey);
+// The Android app has no accounts: Google Play would require in-app account deletion first.
+export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey) && !isNativePlatform();
 
 const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
 

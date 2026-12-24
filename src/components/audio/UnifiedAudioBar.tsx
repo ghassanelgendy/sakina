@@ -1,10 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  BookOpen,
   Check,
   Download,
-  Headphones,
   Loader2,
   Mic,
   MicOff,
@@ -12,7 +10,6 @@ import {
   Play,
   Repeat,
   RotateCcw,
-  RotateCw,
   Save,
   SkipBack,
   SkipForward,
@@ -23,26 +20,11 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useBackHandler } from '../../lib/native';
-import type { AudioTrack } from '../../types/audio';
-import { Sheet } from '../Sheet';
 import { useAudioStore } from '../../stores/useAudioStore';
 import { RECITERS, SURAHS } from '../../quran/services/quranData';
 import type { Reciter } from '../../quran/types/quran';
 import { ReciterDownloads } from '../../quran/components/ReciterDownloads';
 import { formatTilawaErrorClass, formatTrackerState } from '../../lib/tilawaRecitation';
-
-function formatTime(seconds: number): string {
-  if (isNaN(seconds) || seconds < 0) return '00:00';
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-  const pMins = mins.toString().padStart(2, '0');
-  const pSecs = secs.toString().padStart(2, '0');
-  if (hrs > 0) {
-    return `${hrs}:${pMins}:${pSecs}`;
-  }
-  return `${pMins}:${pSecs}`;
-}
 
 function getSheikhLastName(reciter: Reciter): string {
   const map: Record<string, string> = {
@@ -123,159 +105,9 @@ function OptionChips({
   );
 }
 
-const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
-const SLEEP_MINUTES = [0, 15, 30, 60];
-
-function MiniProgress() {
-  const percent = useAudioStore((s) => (s.duration > 0 ? Math.round((s.currentTime / s.duration) * 500) / 5 : 0));
-  return (
-    <div className="absolute inset-x-0 top-0 h-0.5 bg-secondary">
-      <div className="h-full origin-right bg-primary" style={{ transform: `scaleX(${percent / 100})` }} />
-    </div>
-  );
-}
-
-function SeekBar() {
-  const currentTime = useAudioStore((s) => s.currentTime);
-  const duration = useAudioStore((s) => s.duration);
-  const seek = useAudioStore((s) => s.seek);
-  // While dragging, the thumb follows the finger; the player jumps once, on release.
-  const [dragging, setDragging] = useState<number | null>(null);
-  const shown = dragging ?? currentTime;
-  const release = () => {
-    if (dragging !== null) seek(dragging);
-    setDragging(null);
-  };
-  return (
-    <div>
-      <input
-        type="range"
-        min={0}
-        max={Math.max(1, Math.floor(duration))}
-        value={Math.floor(shown)}
-        onChange={(e) => setDragging(Number(e.target.value))}
-        onPointerUp={release}
-        onTouchEnd={release}
-        onKeyUp={release}
-        aria-label="موضع التشغيل"
-        aria-valuetext={formatTime(shown)}
-        className="h-11 w-full accent-primary cursor-pointer"
-      />
-      <div className="flex justify-between text-sm tabular-nums text-muted-foreground">
-        <span>{formatTime(shown)}</span>
-        <span>{formatTime(duration)}</span>
-      </div>
-    </div>
-  );
-}
-
-function PodcastPlayer({ track, onClose }: { track: AudioTrack; onClose: () => void }) {
-  const isPlaying = useAudioStore((s) => s.isPlaying);
-  const isBuffering = useAudioStore((s) => s.isBuffering);
-  const error = useAudioStore((s) => s.playbackError);
-  const playbackRate = useAudioStore((s) => s.playbackRate);
-  const sleepMinutes = useAudioStore((s) => s.sleepTimerMinutes);
-  const isSaved = useAudioStore((s) => s.offlineTrackIds.includes(track.id));
-  const percent = useAudioStore((s) => s.downloads[track.id]);
-  const { togglePlay, skip, nextTrack, prevTrack, setPlaybackRate, setSleepTimer, downloadTrack, removeDownload } =
-    useAudioStore.getState();
-  const [downloadFailed, setDownloadFailed] = useState(false);
-  const round = 'flex size-12 items-center justify-center rounded-full cursor-pointer';
-
-  const toggleSaved = () => {
-    setDownloadFailed(false);
-    (isSaved ? removeDownload(track) : downloadTrack(track)).catch(() => setDownloadFailed(true));
-  };
-
-  return (
-    <Sheet title={track.categoryLabel} onClose={onClose}>
-      <h3 className="font-arabic-title text-xl font-bold leading-8">{track.title}</h3>
-      <p className="mt-1 text-base text-muted-foreground">{track.reciterOrSpeaker}</p>
-      {error && (
-        <p role="alert" className="mt-3 text-sm leading-7 text-destructive">
-          {error}
-        </p>
-      )}
-
-      <div className="mt-4">
-        <SeekBar />
-      </div>
-
-      <div className="mt-3 flex items-center justify-between">
-        <button type="button" onClick={prevTrack} aria-label="السابق" className={round}>
-          <SkipForward size={22} />
-        </button>
-        <button type="button" onClick={() => skip(-15)} aria-label="رجوع 15 ثانية" className={round}>
-          <RotateCcw size={22} />
-        </button>
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-label={isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-          className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground cursor-pointer"
-        >
-          {isPlaying && isBuffering ? (
-            <Loader2 size={26} className="animate-spin" />
-          ) : isPlaying ? (
-            <Pause size={26} className="fill-current" />
-          ) : (
-            <Play size={26} className="fill-current" />
-          )}
-        </button>
-        <button type="button" onClick={() => skip(15)} aria-label="تقديم 15 ثانية" className={round}>
-          <RotateCw size={22} />
-        </button>
-        <button type="button" onClick={nextTrack} aria-label="التالي" className={round}>
-          <SkipBack size={22} />
-        </button>
-      </div>
-
-      <div className="mt-6 space-y-5">
-        <OptionChips label="السرعة" options={PLAYBACK_RATES} value={playbackRate} format={(v) => `${v}×`} onChange={setPlaybackRate} />
-        <OptionChips
-          label="إيقاف تلقائي بعد"
-          options={SLEEP_MINUTES}
-          value={sleepMinutes ?? 0}
-          format={(v) => (v === 0 ? 'بدون' : `${v} د`)}
-          onChange={(v) => setSleepTimer(v || null)}
-        />
-        <button
-          type="button"
-          onClick={toggleSaved}
-          disabled={percent !== undefined}
-          className="min-h-12 w-full rounded-full bg-secondary text-sm font-bold cursor-pointer"
-        >
-          {percent !== undefined ? `جارٍ التنزيل ${percent}%` : isSaved ? 'حذف التنزيل' : 'تنزيل للاستماع دون إنترنت'}
-        </button>
-        {downloadFailed && <p role="alert" className="text-sm text-destructive">تعذّر التنزيل. تحقق من الإنترنت ثم أعد المحاولة.</p>}
-      </div>
-    </Sheet>
-  );
-}
-
 export function UnifiedAudioBar() {
-  const activeSource = useAudioStore((s) => s.activeSource);
-  const currentTab = useAudioStore((s) => s.currentTab);
-  const forcedMode = useAudioStore((s) => s.forcedMode);
-  const setForcedMode = useAudioStore((s) => s.setForcedMode);
-
-  // Podcast State & Actions
-  const currentTrack = useAudioStore((s) => s.currentTrack);
-  const isPodcastPlaying = useAudioStore((s) => s.isPlaying);
-  const isBuffering = useAudioStore((s) => s.isBuffering);
-  const playbackError = useAudioStore((s) => s.playbackError);
-  const isExpanded = useAudioStore((s) => s.isExpanded);
-
-  const togglePodcastPlay = useAudioStore((s) => s.togglePlay);
-  const skipPodcast = useAudioStore((s) => s.skip);
-  const setIsExpanded = useAudioStore((s) => s.setIsExpanded);
-
-  // Quran Audio & Voice Reading State
   const quranState = useAudioStore((s) => s.quranState);
   const quranVoiceState = useAudioStore((s) => s.quranVoiceState);
-  const toggleQuranPlay = useAudioStore((s) => s.toggleQuranPlay);
-  const nextQuranAyah = useAudioStore((s) => s.nextQuranAyah);
-  const prevQuranAyah = useAudioStore((s) => s.prevQuranAyah);
 
   // Animated mount/unmount state + pull-down-to-close gesture for the enhanced Quran options card
   const [sheetMounted, setSheetMounted] = useState(false);
@@ -364,41 +196,15 @@ export function UnifiedAudioBar() {
 
   useBackHandler(sheetOpen, closeOptionsSheet);
 
-  // Determine Effective Display Mode
-  let displayMode: 'quran' | 'podcast' | 'hidden' = 'hidden';
-
-  if (forcedMode) {
-    displayMode = forcedMode;
-  } else if (currentTab === 'quran') {
-    if (isPodcastPlaying && activeSource === 'podcast') {
-      displayMode = 'podcast';
-    } else if (quranState) {
-      displayMode = 'quran';
-    }
-  } else if (currentTab === 'audio') {
-    if (quranState?.isPlaying && activeSource === 'quran') {
-      displayMode = 'quran';
-    } else if (currentTrack) {
-      displayMode = 'podcast';
-    }
-  } else if (currentTab === 'azkar') {
-    if (quranState?.isPlaying) {
-      displayMode = 'quran';
-    } else if (isPodcastPlaying && currentTrack) {
-      displayMode = 'podcast';
-    } else {
-      displayMode = 'hidden';
-    }
-  }
-
   // Screens that fill the height (azkar) leave this much room
   const barRef = useRef<HTMLDivElement | null>(null);
+  const visible = quranState !== null;
   useLayoutEffect(() => {
-    const height = displayMode === 'hidden' ? 0 : (barRef.current?.offsetHeight ?? 0);
+    const height = barRef.current?.offsetHeight ?? 0;
     document.documentElement.style.setProperty('--audio-bar', `${height}px`);
-  }, [displayMode]);
+  }, [visible]);
 
-  if (displayMode === 'hidden') return null;
+  if (!quranState) return null;
 
   const isReadingMode = Boolean(quranVoiceState && quranVoiceState.mode === 'reading');
 
@@ -436,7 +242,6 @@ export function UnifiedAudioBar() {
         className={cn(
           'fixed inset-x-0 z-40 mx-auto transition-[transform,opacity] duration-300',
           'bottom-[calc(73px+env(safe-area-inset-bottom,0px))] md:bottom-4 md:max-w-xl',
-          isExpanded ? 'translate-y-28 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
         )}
         dir="rtl"
       >
@@ -444,10 +249,8 @@ export function UnifiedAudioBar() {
           ref={barRef}
           className="relative overflow-hidden border-t border-[var(--md-sys-color-outline-variant)]/40 bg-[var(--md-sys-color-surface-container)] md:rounded-2xl md:border"
         >
-          {/* Top hairline: Podcast progress OR Reading acoustic breath-line / model download */}
-          {displayMode === 'podcast' && <MiniProgress />}
-
-          {displayMode === 'quran' && isReadingMode && quranVoiceState?.status === 'loading' && (
+          {/* Top hairline: breath-line while listening, or model download */}
+          {isReadingMode && quranVoiceState?.status === 'loading' && (
             <div className="absolute top-0 right-0 left-0 h-0.5 bg-secondary">
               <div
                 className="h-full bg-primary transition-[width] duration-200"
@@ -456,7 +259,7 @@ export function UnifiedAudioBar() {
             </div>
           )}
 
-          {displayMode === 'quran' && isReadingMode && quranVoiceState?.status === 'listening' && (
+          {isReadingMode && quranVoiceState?.status === 'listening' && (
             <div className="absolute top-0 right-0 left-0 h-0.5 bg-secondary flex justify-center">
               <div
                 className="h-full bg-primary transition-[width] duration-75"
@@ -469,7 +272,7 @@ export function UnifiedAudioBar() {
             {/* -----------------------------------------------------------------
                 MODE 1: QURAN CONTROLLER (READING OR LISTENING)
                ----------------------------------------------------------------- */}
-            {displayMode === 'quran' && quranState && (
+            {quranState && (
               <>
                 {/* Compact 2-Mode Switcher directly on the bottom bar */}
                 {quranVoiceState && (
@@ -504,7 +307,7 @@ export function UnifiedAudioBar() {
                     <button
                       type="button"
                       onClick={openOptionsSheet}
-                      className="min-w-0 flex-1 text-right px-1 cursor-pointer"
+                      className="min-h-12 min-w-0 flex-1 text-right px-1 cursor-pointer"
                       title="إعدادات القراءة والتتبع الصوتي"
                     >
                       {quranVoiceState.status === 'loading' ? (
@@ -548,7 +351,7 @@ export function UnifiedAudioBar() {
                           type="button"
                           onClick={quranVoiceState.onStartVoice}
                           aria-label="بدء التلاوة المباشرة"
-                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-95 active:scale-95 transition-[transform,opacity] cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 h-12 min-w-12 px-3.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:opacity-95 active:scale-95 transition-[transform,opacity] cursor-pointer"
                         >
                           <Mic size={15} />
                           <span className="hidden xs:inline sm:inline">ابدأ</span>
@@ -559,7 +362,7 @@ export function UnifiedAudioBar() {
                           onClick={quranVoiceState.onStopVoice}
                           disabled={quranVoiceState.status === 'stopping'}
                           aria-label={quranVoiceState.status === 'loading' ? 'إلغاء التنزيل' : 'إيقاف التلاوة'}
-                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold active:scale-95 transition-[transform,opacity] cursor-pointer disabled:opacity-60"
+                          className="inline-flex items-center justify-center gap-1.5 h-12 min-w-12 px-3.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold active:scale-95 transition-[transform,opacity] cursor-pointer disabled:opacity-60"
                         >
                           {quranVoiceState.status === 'loading' || quranVoiceState.status === 'stopping' ? (
                             <Loader2 size={15} className="animate-spin" />
@@ -577,7 +380,7 @@ export function UnifiedAudioBar() {
                         onClick={openOptionsSheet}
                         aria-label="إعدادات القراءة"
                         title="إعدادات القراءة"
-                        className="relative flex size-9 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground active:scale-95 transition-[transform,color] cursor-pointer"
+                        className="relative flex size-12 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground active:scale-95 transition-[transform,color] cursor-pointer"
                       >
                         <SlidersHorizontal size={15} />
                         {confirmedMistakes.length > 0 && (
@@ -594,7 +397,8 @@ export function UnifiedAudioBar() {
                     <button
                       type="button"
                       onClick={openOptionsSheet}
-                      className="min-w-0 flex-1 text-right px-1 cursor-pointer"
+                      // Beside the mode switcher a phone has no room for it; the page header names the surah
+                      className={cn('min-h-12 min-w-0 flex-1 text-right px-1 cursor-pointer', quranVoiceState && 'hidden sm:block')}
                       title="تغيير القارئ وإعدادات الاستماع"
                     >
                       <div className="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
@@ -616,9 +420,9 @@ export function UnifiedAudioBar() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
-                        onClick={prevQuranAyah}
+                        onClick={quranState.onPrev}
                         aria-label="الآية السابقة"
-                        className="flex size-8 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-[transform,colors] cursor-pointer"
+                        className="flex size-12 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-[transform,colors] cursor-pointer"
                         title="الآية السابقة"
                       >
                         <SkipForward size={15} />
@@ -626,9 +430,9 @@ export function UnifiedAudioBar() {
 
                       <button
                         type="button"
-                        onClick={toggleQuranPlay}
+                        onClick={quranState.onTogglePlayPause}
                         aria-label={quranState.isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                        className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-95 active:scale-95 transition-[transform,opacity] cursor-pointer"
+                        className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-95 active:scale-95 transition-[transform,opacity] cursor-pointer"
                       >
                         {quranState.isPlaying ? (
                           <Pause size={16} />
@@ -639,9 +443,9 @@ export function UnifiedAudioBar() {
 
                       <button
                         type="button"
-                        onClick={nextQuranAyah}
+                        onClick={quranState.onNext}
                         aria-label="الآية التالية"
-                        className="flex size-8 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-[transform,colors] cursor-pointer"
+                        className="flex size-12 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-[transform,colors] cursor-pointer"
                         title="الآية التالية"
                       >
                         <SkipBack size={15} />
@@ -651,102 +455,21 @@ export function UnifiedAudioBar() {
                         type="button"
                         onClick={openOptionsSheet}
                         aria-label="إعدادات الاستماع والتحميل"
-                        className="flex size-9 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground active:scale-95 transition-[transform,color] cursor-pointer"
+                        className="flex size-12 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground active:scale-95 transition-[transform,color] cursor-pointer"
                         title="إعدادات الاستماع والتحميل"
                       >
                         <SlidersHorizontal size={15} />
                       </button>
 
-                      {currentTrack && (
-                        <button
-                          type="button"
-                          onClick={() => setForcedMode('podcast')}
-                          className="px-2 py-1 rounded-lg bg-secondary text-[10px] font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                          title="التبديل إلى مشغل البودكاست"
-                        >
-                          البودكاست
-                        </button>
-                      )}
                     </div>
                   </>
                 )}
               </>
             )}
 
-            {/* -----------------------------------------------------------------
-                MODE 2: PODCAST & HISTORIC RECITER CONTROLS
-               ----------------------------------------------------------------- */}
-            {displayMode === 'podcast' && currentTrack && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsExpanded(true)}
-                  className="flex items-center gap-2.5 min-w-0 flex-1 text-right cursor-pointer"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs sm:text-sm font-bold text-foreground truncate">
-                      {currentTrack.title}
-                    </div>
-                    <div className={cn('truncate text-xs', playbackError ? 'text-destructive' : 'text-muted-foreground')}>
-                      {playbackError ? 'تعذّر التشغيل' : currentTrack.reciterOrSpeaker}
-                    </div>
-                  </div>
-                </button>
-
-                <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => skipPodcast(-15)}
-                    aria-label="تأخير 15 ثانية"
-                    className="flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-colors cursor-pointer"
-                    title="تأخير 15 ثانية"
-                  >
-                    <RotateCcw size={15} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={togglePodcastPlay}
-                    aria-label={isPodcastPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
-                    className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground active:scale-95 transition-transform cursor-pointer"
-                  >
-                    {isPodcastPlaying && isBuffering ? (
-                      <Loader2 size={18} className="animate-spin" />
-                    ) : isPodcastPlaying ? (
-                      <Pause size={18} className="fill-current" />
-                    ) : (
-                      <Play size={18} className="fill-current" />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => skipPodcast(15)}
-                    aria-label="تقديم 15 ثانية"
-                    className="flex size-11 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-90 transition-colors cursor-pointer"
-                    title="تقديم 15 ثانية"
-                  >
-                    <RotateCw size={15} />
-                  </button>
-
-                  {quranState && currentTab === 'quran' && (
-                    <button
-                      type="button"
-                      onClick={() => setForcedMode('quran')}
-                      className="px-2 py-1 rounded-lg bg-secondary text-[10px] font-bold text-muted-foreground hover:text-foreground transition-colors cursor-pointer ml-1"
-                      title="التبديل إلى تلاوة المصحف"
-                    >
-                      المصحف
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
           </div>
         </div>
       </div>
-
-      {isExpanded && currentTrack && <PodcastPlayer track={currentTrack} onClose={() => setIsExpanded(false)} />}
 
       {/* =========================================================================
           ENHANCED QURAN OPTIONS CARD (CONTEXT-AWARE: READING OR LISTENING)
@@ -801,7 +524,7 @@ export function UnifiedAudioBar() {
                   type="button"
                   onClick={closeOptionsSheet}
                   aria-label="إغلاق"
-                  className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 >
                   <X className="size-4" />
                 </button>
@@ -916,7 +639,7 @@ export function UnifiedAudioBar() {
                           onClick={quranVoiceState.onClearCache}
                           aria-label="حذف النموذج المحفوظ"
                           title="حذف النموذج المحفوظ"
-                          className="inline-flex size-8 items-center justify-center rounded-lg bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
+                          className="inline-flex size-12 items-center justify-center rounded-lg bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer shrink-0"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -931,7 +654,7 @@ export function UnifiedAudioBar() {
                           disabled={quranVoiceState.status !== 'idle'}
                           onClick={() => quranVoiceState.onTierChange(opt)}
                           className={cn(
-                            'h-9 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50',
+                            'min-h-12 rounded-xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50',
                             quranVoiceState.tier === opt
                               ? 'bg-primary text-primary-foreground'
                               : 'bg-card text-muted-foreground hover:text-foreground',
@@ -971,7 +694,7 @@ export function UnifiedAudioBar() {
                               type="button"
                               disabled={quranVoiceState.noteSaved}
                               onClick={quranVoiceState.onSaveMistakesNote}
-                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-secondary text-foreground hover:bg-muted text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
+                              className="inline-flex items-center gap-1 min-h-12 px-2.5 rounded-lg bg-secondary text-foreground hover:bg-muted text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60"
                             >
                               <Save className="size-3.5" />
                               <span>{quranVoiceState.noteSaved ? 'تم الحفظ' : 'حفظ'}</span>
@@ -981,7 +704,7 @@ export function UnifiedAudioBar() {
                             <button
                               type="button"
                               onClick={quranVoiceState.onResetVoice}
-                              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 min-h-12 px-2.5 rounded-lg bg-secondary text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors cursor-pointer"
                             >
                               <RotateCcw className="size-3.5" />
                               <span>إعادة</span>
@@ -1201,7 +924,7 @@ export function UnifiedAudioBar() {
               <button
                 type="button"
                 onClick={closeOptionsSheet}
-                className="w-full h-11 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-95 active:scale-[0.98] transition-[transform,opacity] cursor-pointer"
+                className="w-full min-h-12 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-95 active:scale-[0.98] transition-[transform,opacity] cursor-pointer"
               >
                 تم
               </button>

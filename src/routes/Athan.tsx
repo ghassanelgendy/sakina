@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useGSAP } from '@gsap/react';
 import { Bell, BellOff, Check, ChevronDown, Loader2, LocateFixed, Minus, Plus, Search, Settings2, Volume2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { CITIES, type CalculationMethodId } from '../data/cities';
@@ -21,6 +22,7 @@ import {
   type AthanStatus,
 } from '../services/athanNotifications';
 import { locateMe, openPlaceSettings, type PlaceProblem } from '../services/place';
+import { animateList, animateSwap } from '../lib/motion';
 import { QiblaCompass } from '../components/athan/QiblaCompass';
 import { Sheet } from '../components/Sheet';
 import { hapticImpact, hapticNotification, isNativeAndroid, subscribeAppResume } from '../lib/native';
@@ -54,7 +56,7 @@ const PLACE_PROBLEMS: Record<PlaceProblem, { text: string; fix?: string }> = {
   UNAVAILABLE: { text: 'لم يصل الهاتف إلى موقعك. حاول قرب نافذة، أو اختر مدينتك من القائمة.' },
 };
 
-const PILL = 'min-h-11 shrink-0 rounded-full px-5 text-sm font-bold cursor-pointer';
+const PILL = 'min-h-12 shrink-0 rounded-full px-5 text-sm font-bold cursor-pointer';
 
 /** One line on whether the athan will ring, and the one action that matters if it will not. */
 function AthanAlerts() {
@@ -151,6 +153,11 @@ export default function AthanRoute() {
   useEffect(() => subscribeAppResume(() => setNow(new Date())), []);
   useEffect(() => stopAthanAudio, []);
 
+  const nextRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useGSAP(() => animateSwap(nextRef.current), { dependencies: [nextPrayer.id] });
+  useGSAP(() => animateList(listRef.current, 'li'));
+
   const filteredCities = useMemo(() => {
     const q = stripTashkeel(citySearch);
     if (!q) return CITIES;
@@ -202,7 +209,7 @@ export default function AthanRoute() {
             <Settings2 size={20} />
           </button>
         </div>
-        <div className="pb-2 pt-4 text-center">
+        <div ref={nextRef} className="pb-2 pt-4 text-center">
           <p className="text-base text-muted-foreground">
             {nextPrayer.labelAr} {nextPrayer.isTomorrow ? 'غداً ' : ''}الساعة {nextPrayer.formattedTime}
           </p>
@@ -231,6 +238,7 @@ export default function AthanRoute() {
       )}
 
       <ul
+        ref={listRef}
         aria-label="مواقيت الصلاة اليوم"
         className="divide-y divide-[var(--md-sys-color-outline-variant)]/40"
       >
@@ -415,7 +423,7 @@ export default function AthanRoute() {
                           type="button"
                           onClick={() => store.setAdjustment(p, store.adjustments[p] - 1)}
                           aria-label={`إنقاص دقيقة لـ ${PRAYER_LABELS_AR[p]}`}
-                          className="flex size-9 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-foreground cursor-pointer active:scale-90"
+                          className="flex size-12 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-foreground cursor-pointer active:scale-90"
                         >
                           <Minus size={14} />
                         </button>
@@ -426,7 +434,7 @@ export default function AthanRoute() {
                           type="button"
                           onClick={() => store.setAdjustment(p, store.adjustments[p] + 1)}
                           aria-label={`زيادة دقيقة لـ ${PRAYER_LABELS_AR[p]}`}
-                          className="flex size-9 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-foreground cursor-pointer active:scale-90"
+                          className="flex size-12 items-center justify-center rounded-full bg-[var(--md-sys-color-surface-container-high)] text-foreground cursor-pointer active:scale-90"
                         >
                           <Plus size={14} />
                         </button>

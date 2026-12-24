@@ -30,10 +30,10 @@ interface AthanPlugin {
   openNotificationSettings(): Promise<AthanStatus>;
   openExactAlarmSettings(): Promise<AthanStatus>;
   /** A notification was tapped, including the one that launched the app. */
-  addListener(event: 'open', handler: (target: { route: 'athan' | 'audio' }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'open', handler: (target: { route: 'athan' }) => void): Promise<PluginListenerHandle>;
 }
 
-/** android/app/src/main/java/app/sakina/quran/AthanPlugin.java */
+/** android/app/src/main/java/app/husnmaab/quran/AthanPlugin.java */
 export const Athan = registerPlugin<AthanPlugin>('Athan');
 
 /** Android keeps ringing this long without the app being opened. */
@@ -104,7 +104,7 @@ let activeAthanAudio: HTMLAudioElement | null = null;
 
 export function playAthanAudio(kind: 'full' | 'short', onEnded?: () => void): void {
   stopAthanAudio();
-  const audio = new Audio(kind === 'full' ? '/audio/athan-makkah.mp3' : '/audio/athan-takbeer.mp3');
+  const audio = new Audio(kind === 'full' ? '/audio/athan-full.mp3' : '/audio/athan-takbeer.mp3');
   const finish = () => {
     if (activeAthanAudio === audio) activeAthanAudio = null;
     onEnded?.();

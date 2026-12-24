@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useGSAP } from '@gsap/react';
+import { animateCount, moveRing } from '../../lib/motion';
 import { X, RotateCcw, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useBackHandler } from '../../lib/native';
@@ -13,6 +16,8 @@ const DEFAULT_PRESETS = [
   { text: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', count: 100 },
   { text: 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', count: 100 },
 ];
+
+const RING = 2 * Math.PI * 96;
 
 export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const {
@@ -32,7 +37,9 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
   useBackHandler(isOpen, onClose);
 
   const [isCompletedAnim, setIsCompletedAnim] = useState(false);
-  const [isPopping, setIsPopping] = useState(false);
+  const countRef = useRef<HTMLSpanElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const wasOpen = useRef(false);
 
   const triggerHaptic = useCallback(() => {
     if (!hapticFeedback) return;
@@ -45,8 +52,6 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
 
   const handleTap = useCallback(() => {
     triggerHaptic();
-    setIsPopping(true);
-    setTimeout(() => setIsPopping(false), 220);
     incrementTasbih();
 
     if (tasbihTarget > 0 && tasbihCount + 1 >= tasbihTarget) {
@@ -84,15 +89,23 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleTap, onClose]);
 
+  const progress = tasbihTarget > 0 ? Math.min(1, tasbihCount / tasbihTarget) : 0;
+  useGSAP(
+    () => {
+      moveRing(ringRef.current, RING * (1 - progress), wasOpen.current);
+      if (wasOpen.current && tasbihCount > 0) animateCount(countRef.current);
+      wasOpen.current = isOpen;
+    },
+    { dependencies: [isOpen, tasbihCount, tasbihTarget] },
+  );
+
   if (!isOpen) return null;
 
-  const progressPercent = tasbihTarget > 0 ? Math.min(100, (tasbihCount / tasbihTarget) * 100) : 0;
-  const circumference = 2 * Math.PI * 96;
-  const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
-
-  return (
+  // On the body, so it covers the navigation bar; it scrolls when the screen is short
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background animate-in fade-in duration-200"
+      dir="rtl"
+      className="fixed inset-0 z-[10001] flex items-center-safe justify-center overflow-y-auto bg-background px-4 pb-[calc(16px+env(safe-area-inset-bottom,0px))] pt-[calc(16px+env(safe-area-inset-top,0px))] animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -100,17 +113,16 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
       aria-modal="true"
       aria-labelledby="tasbih-modal-title"
     >
-      <div className="relative w-full max-w-md bg-card rounded-2xl p-6 flex flex-col items-center select-none">
+      <div className="relative w-full max-w-md bg-card rounded-2xl p-4 sm:p-6 flex flex-col items-center select-none">
         {/* Header */}
         <div className="w-full flex items-center justify-between pb-3">
           <h2 id="tasbih-modal-title" className="text-lg font-semibold flex items-center gap-2">
             <span lang="ar">السبحة الإلكترونية</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">Digital Tasbih</span>
           </h2>
           <button
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-12 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X size={20} />
           </button>
@@ -129,7 +141,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
                 }}
                 aria-pressed={isSelected}
                 className={cn(
-                  'px-3 py-1.5 text-xs rounded-lg whitespace-nowrap transition border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'min-h-12 px-3 text-sm rounded-lg whitespace-nowrap transition border shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isSelected
                     ? 'bg-primary text-primary-foreground border-primary font-medium '
                     : 'bg-secondary/60 hover:bg-secondary text-muted-foreground border-transparent'
@@ -154,7 +166,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
                 onClick={() => setTasbihTarget(tgt)}
                 aria-pressed={tasbihTarget === tgt}
                 className={cn(
-                  'px-2 py-0.5 text-xs rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'min-h-12 min-w-12 px-3 text-sm rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   tasbihTarget === tgt
                     ? 'bg-primary/20 text-primary font-semibold'
                     : 'text-muted-foreground hover:text-foreground'
@@ -172,6 +184,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
+              e.stopPropagation(); // the window listener would count it again
               handleTap();
             }
           }}
@@ -179,7 +192,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
           tabIndex={0}
           aria-label={`عدّاد التسبيح، ${tasbihCount}${tasbihTarget > 0 ? ` من أصل ${tasbihTarget}` : ''}`}
           className={cn(
-            'relative cursor-pointer w-56 h-56 rounded-full flex flex-col items-center justify-center transition duration-150 active:scale-95 my-2  group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
+            'relative cursor-pointer size-48 sm:size-56 rounded-full flex flex-col items-center justify-center transition duration-150 active:scale-95 my-2  group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring',
             isCompletedAnim ? 'ring-4 ring-emerald-500 bg-emerald-500/10' : 'hover:bg-primary/5'
           )}
         >
@@ -196,25 +209,23 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
             />
             {tasbihTarget > 0 && (
               <circle
+                ref={ringRef}
                 cx="110"
                 cy="110"
                 r="96"
                 fill="transparent"
                 stroke="currentColor"
                 strokeWidth="7"
-                strokeDasharray={circumference}
-                strokeDashoffset={strokeDashoffset}
+                strokeDasharray={RING}
                 strokeLinecap="round"
-                className="text-primary transition duration-150"
+                className="text-primary"
               />
             )}
           </svg>
 
           <span
-            className={cn(
-              "text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-foreground select-none transition-transform",
-              isPopping && "animate-counter-pop text-primary"
-            )}
+            ref={countRef}
+            className="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-foreground select-none"
             aria-live="polite"
           >
             {tasbihCount}
@@ -225,7 +236,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
             </span>
           )}
           <span className="text-xs text-muted-foreground/60 mt-3 group-hover:text-primary transition-colors">
-            انقر هنا أو اضغط المسطرة (Space)
+            اضغط للعدّ
           </span>
         </div>
 
@@ -234,11 +245,11 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
           <div className="flex items-center gap-1">
             <button
               onClick={toggleHaptic}
-              title="الاهتزاز / Haptic"
+              title="الاهتزاز"
               aria-pressed={hapticFeedback}
               aria-label="الاهتزاز"
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex size-12 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 hapticFeedback ? 'border-primary/40 text-primary bg-primary/10' : 'border-border text-muted-foreground'
               )}
             >
@@ -250,7 +261,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
               aria-pressed={soundEnabled}
               aria-label="الصوت عند الإتمام"
               className={cn(
-                'flex h-10 w-10 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex size-12 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 soundEnabled ? 'border-primary/40 text-primary bg-primary/10' : 'border-border text-muted-foreground'
               )}
             >
@@ -260,13 +271,14 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
 
           <button
             onClick={resetTasbih}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-h-12 items-center gap-1.5 px-3 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <RotateCcw size={14} />
             <span>إعادة التصفير</span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

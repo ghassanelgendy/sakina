@@ -1,4 +1,4 @@
-package app.sakina.quran;
+package app.husnmaab.quran;
 
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -26,12 +26,12 @@ import org.json.JSONObject;
  */
 final class AthanScheduler {
 
-    static final String ACTION_FIRE = "app.sakina.quran.ATHAN_FIRE";
-    static final String ACTION_STOP = "app.sakina.quran.ATHAN_STOP";
+    static final String ACTION_FIRE = "app.husnmaab.quran.ATHAN_FIRE";
+    static final String ACTION_STOP = "app.husnmaab.quran.ATHAN_STOP";
     static final String EXTRA_ROUTE = "route";
 
-    static final String CHANNEL_FULL = "athan_full_v2";
-    static final String CHANNEL_SHORT = "athan_short_v2";
+    static final String CHANNEL_FULL = "athan_full_v1";
+    static final String CHANNEL_SHORT = "athan_short_v1";
 
     private static final String TAG = "Athan";
     private static final String PREFS = "athan";
@@ -163,7 +163,7 @@ final class AthanScheduler {
             context, REQUEST_OPEN, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, full ? CHANNEL_FULL : CHANNEL_SHORT)
-            .setSmallIcon(R.drawable.ic_stat_sakina)
+            .setSmallIcon(R.drawable.ic_stat_athan)
             .setColor(Color.parseColor("#14664E"))
             .setContentTitle(item.optString("title"))
             .setContentText(item.optString("body"))
@@ -197,12 +197,8 @@ final class AthanScheduler {
 
     static void ensureChannels(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        // v1 channels stored the sound by numeric resource id, which changes between builds.
-        manager.deleteNotificationChannel("sakina_athan_full_v1");
-        manager.deleteNotificationChannel("sakina_athan_short_v1");
-
         manager.createNotificationChannel(channel(context, CHANNEL_FULL, R.string.athan_channel_full,
-            R.string.athan_channel_full_description, "athan_makkah", AudioAttributes.USAGE_ALARM));
+            R.string.athan_channel_full_description, "athan_full", AudioAttributes.USAGE_ALARM));
         manager.createNotificationChannel(channel(context, CHANNEL_SHORT, R.string.athan_channel_short,
             R.string.athan_channel_short_description, "athan_takbeer", AudioAttributes.USAGE_NOTIFICATION));
     }

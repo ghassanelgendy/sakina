@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">سكينة</string>
-    <string name="title_activity_main">سكينة</string>
-    <string name="package_name">app.sakina.quran</string>
-    <string name="custom_url_scheme">app.sakina.quran</string>
+    <string name="app_name">حسن مآب</string>
+    <string name="title_activity_main">حسن مآب</string>
+    <string name="package_name">app.husnmaab.quran</string>
+    <string name="custom_url_scheme">app.husnmaab.quran</string>
 
     <string name="athan_stop">إيقاف الأذان</string>
     <string name="athan_channel_full">الأذان الكامل</string>

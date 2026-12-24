@@ -1,4 +1,4 @@
-package app.sakina.quran;
+package app.husnmaab.quran;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -32,10 +32,7 @@ import java.util.concurrent.TimeUnit;
  */
 @CapacitorPlugin(
     name = "Place",
-    permissions = @Permission(
-        alias = "location",
-        strings = { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION }
-    )
+    permissions = @Permission(alias = "location", strings = Manifest.permission.ACCESS_COARSE_LOCATION)
 )
 public class PlacePlugin extends Plugin {
 
@@ -51,7 +48,6 @@ public class PlacePlugin extends Plugin {
 
     @PermissionCallback
     private void onAnswered(PluginCall call) {
-        // An approximate position alone is fine, so the pair does not have to be granted in full.
         if (allowed()) find(call);
         else call.reject("Location permission was refused", "DENIED");
     }
@@ -70,7 +66,7 @@ public class PlacePlugin extends Plugin {
     }
 
     private boolean allowed() {
-        return has(Manifest.permission.ACCESS_COARSE_LOCATION) || has(Manifest.permission.ACCESS_FINE_LOCATION);
+        return has(Manifest.permission.ACCESS_COARSE_LOCATION);
     }
 
     private boolean has(String permission) {

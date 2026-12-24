@@ -1,4 +1,4 @@
-# Sakina (سكينة)
+# Husn Maab (حسن مآب)
 
 A free, open-source, offline-first web app for reading, memorizing and reviewing the Quran, plus daily Azkar tracking with a digital tasbih counter — extracted from [lifeOS](https://lifeos.ghassan.app/), a personal productivity project by [@ghassanelgendy](https://github.com/ghassanelgendy), into its own standalone app.
 
@@ -65,7 +65,7 @@ src/
 
 ## Playing Telegram audio on an old iPhone 4S
 
-The 4S is stuck on iOS 9.3.5, which current Telegram doesn't support, and `t.me/s/<channel>` exposes no media URLs (so `scripts/sync-telegram-audio.py` can only catalog posts, not play them). `tools/telegram-to-iphone4s/tg_audio_fetch.py` downloads audio through the Telegram API (Telethon, your own login), converts it to MP3 with `ffmpeg` (iOS 9 can't play Telegram's ogg/opus voice notes), builds a plain HTML player page and serves it on your LAN:
+The 4S is stuck on iOS 9.3.5, which current Telegram doesn't support, and `t.me/s/<channel>` exposes no media URLs. `tools/telegram-to-iphone4s/tg_audio_fetch.py` downloads audio through the Telegram API (Telethon, your own login), converts it to MP3 with `ffmpeg` (iOS 9 can't play Telegram's ogg/opus voice notes), builds a plain HTML player page and serves it on your LAN:
 
 ```bash
 cd tools/telegram-to-iphone4s
@@ -86,9 +86,9 @@ This copies the newest 20 tracks into `/var/mobile/Media/TelegramAudio` on the p
 
 ## Credits & attribution
 
-Sakina is a personal, non-commercial, open-source project — not affiliated with any company.
+Husn Maab is a personal, non-commercial, open-source project — not affiliated with any company.
 
-- **Part of [lifeOS](https://lifeos.ghassan.app/)** — Sakina was extracted from lifeOS, a personal productivity project, into its own standalone app.
+- **Part of [lifeOS](https://lifeos.ghassan.app/)** — Husn Maab was extracted from lifeOS, a personal productivity project, into its own standalone app.
 - **Built by** [Ghassan](https://github.com/ghassanelgendy) — [source code](https://github.com/ghassanelgendy/sakina).
 - **Quran text (Uthmani script, Hafs recitation) and Tafsir Al-Muyassar** — [alquran.cloud](https://alquran.cloud) API.
 - **Recitation audio** — [everyayah.com](https://everyayah.com).

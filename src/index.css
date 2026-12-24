@@ -244,7 +244,7 @@ body.dark {
 }
 
 /* ===========================================================================
-   Sakina (سكينة) — a quiet reading room.
+   Husn Maab (حسن مآب) — a quiet reading room.
    Day  : mushaf paper, deep ink-green text, the brand green only on small marks.
    Night: ink-green dark, depth made by lightness steps, not borders or shadows.
    One accent (green) + one restrained gold used only for memorisation.
@@ -560,3 +560,10 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* The privacy policy is plain HTML shared with the website */
+.policy h1 { margin: 2.5rem 0 0.5rem; font-size: 1.25rem; font-weight: 800; }
+.policy h2 { margin: 1.5rem 0 0.25rem; font-weight: 700; }
+.policy p, .policy li { font-size: 0.875rem; line-height: 1.75rem; color: var(--color-muted-foreground); }
+.policy ul { list-style: disc; padding-inline-start: 1.25rem; }
+.policy a { color: var(--color-primary); text-decoration: underline; }

@@ -1,4 +1,4 @@
-package app.sakina.quran;
+package app.husnmaab.quran;
 
 import android.Manifest;
 import android.app.NotificationChannel;

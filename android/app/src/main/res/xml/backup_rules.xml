@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Reading, memorisation and azkar progress. The alarm list is rebuilt when the app opens. -->
 <full-backup-content>
-    <include domain="sharedpref" path="." />
+    <include domain="root" path="app_webview/Default/Local Storage" />
 </full-backup-content>

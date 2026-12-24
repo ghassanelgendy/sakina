@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'app.sakina.quran',
-  appName: 'سكينة',
+  appId: 'app.husnmaab.quran',
+  appName: 'حسن مآب',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

@@ -8,7 +8,7 @@ interface Coords {
   lng: number;
 }
 
-/** android/app/src/main/java/app/sakina/quran/PlacePlugin.java */
+/** android/app/src/main/java/app/husnmaab/quran/PlacePlugin.java */
 const Place = registerPlugin<{
   locate(): Promise<Coords>;
   openSettings(options: { screen: 'app' | 'location' }): Promise<void>;

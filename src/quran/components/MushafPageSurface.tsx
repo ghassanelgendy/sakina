@@ -442,7 +442,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                       onShowToast?.(sMeta.name, target.numberInSurah);
                     }
                   }}
-                  className="h-9 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
+                  className="h-12 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
                 >
                   <BookmarkPlus className="size-3.5" />
                   <span>حفظ بالملاحظات</span>
@@ -461,7 +461,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                       onSetMemorizationMarker(target.surahNumber, target.numberInSurah, target.page);
                     }
                   }}
-                  className={`h-9 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                  className={`h-12 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                     memorizationMarker?.surahNumber === surahNumber &&
                     memorizationMarker?.ayahNumber === currentAyahIndex
                       ? 'bg-amber-600 text-white'
@@ -485,7 +485,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                       onSetReadingMarker(target.surahNumber, target.numberInSurah, target.page);
                     }
                   }}
-                  className={`h-9 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                  className={`h-12 px-3 rounded-full text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                     readingMarker?.surahNumber === surahNumber &&
                     readingMarker?.ayahNumber === currentAyahIndex
                       ? 'bg-primary text-primary-foreground'
@@ -505,7 +505,7 @@ export const MushafPageSurface = React.memo(function MushafPageSurface({
                   e.stopPropagation();
                   onMarkMemorized(surahNumber, currentAyahIndex, currentAyahIndex);
                 }}
-                className={`h-9 px-3.5 rounded-full font-bold text-xs flex items-center gap-1 active:scale-95 cursor-pointer transition ${
+                className={`h-12 px-3.5 rounded-full font-bold text-xs flex items-center gap-1 active:scale-95 cursor-pointer transition ${
                   getVerseMastery?.(surahNumber, currentAyahIndex)?.status === 'memorized'
                     ? 'bg-amber-500 text-zinc-950'
                     : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-400'

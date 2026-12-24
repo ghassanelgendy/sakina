@@ -452,7 +452,14 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
     setShowHalqahNoteModal(false);
   };
 
+  const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
   const handleDeleteHalqahNote = (id: string) => {
+    // The first press asks, the second deletes
+    if (noteToDelete !== id) {
+      setNoteToDelete(id);
+      return;
+    }
+    setNoteToDelete(null);
     setHalqahNotes(halqahNotes.filter((n) => n.id !== id));
   };
 
@@ -509,7 +516,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
               <p className="text-[13px] text-muted-foreground">لم تقم بإنشاء خطة حفظ بعد.</p>
               <button
                 onClick={() => setShowNewPlanModal(true)}
-                className="px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] transition active:scale-95 cursor-pointer"
+                className="px-4 min-h-12 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] transition active:scale-95 cursor-pointer"
               >
                 + إنشاء خطة حفظ جديدة
               </button>
@@ -554,7 +561,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                           window.dispatchEvent(new Event('quran_active_page_updated'));
                         }
                       }}
-                      className="w-full h-10 bg-secondary/80 text-foreground font-bold text-[13px] rounded-xl px-2 focus:outline-none"
+                      className="w-full min-h-12 bg-secondary/80 text-foreground font-bold text-[13px] rounded-xl px-2 focus:outline-none"
                     >
                       {SURAHS.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -599,7 +606,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   </span>
                   <button
                     onClick={handleLogProgress}
-                    className="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                    className="px-3.5 min-h-12 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="size-3.5" /> تسجيل إنجاز الحفظ (+{plan.pagesPerDay} ص)
                   </button>
@@ -608,7 +615,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                 {onOpenReader && (
                   <button
                     onClick={() => onOpenReader(plan.currentPage, currentSurah.id)}
-                    className="w-full py-2 px-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                    className="w-full min-h-12 py-2 px-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
                   >
                     <BookOpen className="size-3.5 text-emerald-400" />
                     <span>فتح ورد الحفظ في المصحف (ص {plan.currentPage})</span>
@@ -617,7 +624,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
 
                 <button
                   onClick={() => handleOpenSmartHalqahNoteModal('memorization')}
-                  className="w-full py-2 px-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                  className="w-full min-h-12 py-2 px-3 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
                 >
                   <FileText className="size-3.5 text-emerald-400" />
                   <span>تدوين ملاحظة تسميع لورد الحفظ اليومي</span>
@@ -678,7 +685,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                         window.dispatchEvent(new Event('quran_active_page_updated'));
                       }
                     }}
-                    className="w-full h-10 bg-secondary/80 text-foreground font-bold text-[13px] rounded-xl px-2 focus:outline-none"
+                    className="w-full min-h-12 bg-secondary/80 text-foreground font-bold text-[13px] rounded-xl px-2 focus:outline-none"
                   >
                     {SURAHS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -723,7 +730,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                 </span>
                 <button
                   onClick={handleLogReadingWird}
-                  className="px-3.5 py-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 min-h-12 py-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1.5"
                 >
                   <Bookmark className="size-3.5" /> تسجيل إنجاز التلاوة (+{readingWird.pagesPerDay} صفحة)
                 </button>
@@ -732,7 +739,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
               {onOpenReader && (
                 <button
                   onClick={() => onOpenReader(readingWird.currentPage, currentReadingSurah.id)}
-                  className="w-full py-2 px-3 rounded-2xl bg-primary/20 hover:bg-primary/30 text-primary font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                  className="w-full min-h-12 py-2 px-3 rounded-2xl bg-primary/20 hover:bg-primary/30 text-primary font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
                 >
                   <BookOpen className="size-3.5 text-primary" />
                   <span>فتح ورد التلاوة في المصحف (ص {readingWird.currentPage})</span>
@@ -741,7 +748,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
 
               <button
                 onClick={() => handleOpenSmartHalqahNoteModal('reading')}
-                className="w-full py-2 px-3 rounded-2xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                className="w-full min-h-12 py-2 px-3 rounded-2xl bg-primary/10 hover:bg-primary/20 text-primary font-bold text-[13px] flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
               >
                 <FileText className="size-3.5 text-primary" />
                 <span>تدوين ملاحظة على ورد التلاوة اليومي</span>
@@ -768,7 +775,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
             </div>
             <button
               onClick={() => handleOpenSmartHalqahNoteModal('memorization')}
-              className="px-2.5 py-1.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
+              className="px-2.5 min-h-12 py-1.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] transition active:scale-95 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
             >
               <Plus className="size-3.5" />
               <span>إضافة ملاحظة</span>
@@ -823,10 +830,13 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
 
                         <button
                           onClick={() => handleDeleteHalqahNote(note.id)}
-                          className="text-muted-foreground hover:text-rose-500 p-1 transition-colors"
-                          title="حذف الملاحظة"
+                          onBlur={() => setNoteToDelete(null)}
+                          aria-label={noteToDelete === note.id ? 'تأكيد حذف الملاحظة' : 'حذف الملاحظة'}
+                          className={`flex min-h-12 min-w-12 items-center justify-center rounded-full text-xs font-bold cursor-pointer ${
+                            noteToDelete === note.id ? 'bg-destructive/15 px-4 text-destructive' : 'text-muted-foreground'
+                          }`}
                         >
-                          <Trash2 className="size-3.5" />
+                          {noteToDelete === note.id ? 'تأكيد الحذف' : <Trash2 className="size-4" />}
                         </button>
                       </div>
                     </div>
@@ -886,7 +896,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <select
                     value={direction}
                     onChange={(e) => handleDirectionChange(e.target.value as KhatmahDirection)}
-                    className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   >
                     <option value="reverse">من سورة الناس إلى سورة البقرة (الصفحة 604 ← 1 عكسياً)</option>
                     <option value="juz_amma">من جزء عمَّ (سورة النبأ ← الناس - الصفحة 582)</option>
@@ -925,7 +935,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <select
                     value={goalType}
                     onChange={(e) => setGoalType(e.target.value as KhatmahGoalType)}
-                    className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
+                    className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
                   >
                     <option value="pages_per_day">عدد صفحات ثابت يومياً (مثال: صفحة واحدة)</option>
                     <option value="juz_in_days">إنهاء عدد أجزاء في أيام محددة</option>
@@ -975,13 +985,13 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowNewPlanModal(false)}
-                    className="px-4 py-2.5 rounded-2xl text-[13px] font-bold text-muted-foreground hover:bg-secondary active:scale-95 transition cursor-pointer"
+                    className="px-4 min-h-12 py-2.5 rounded-2xl text-[13px] font-bold text-muted-foreground hover:bg-secondary active:scale-95 transition cursor-pointer"
                   >
                     إلغاء
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] cursor-pointer active:scale-95 transition"
+                    className="px-5 min-h-12 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[13px] cursor-pointer active:scale-95 transition"
                   >
                     بدء الخاتمة
                   </button>
@@ -1083,7 +1093,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <select
                     value={noteSurahId}
                     onChange={(e) => handleNoteSurahChange(Number(e.target.value))}
-                    className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
+                    className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
                   >
                     {SURAHS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1103,7 +1113,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                         setNoteStartAyah(val);
                         if (val > noteEndAyah) setNoteEndAyah(val);
                       }}
-                      className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
+                      className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
                     >
                       {Array.from({ length: selectedNoteSurahMeta.versesCount }, (_, i) => i + 1).map((num) => (
                         <option key={num} value={num}>
@@ -1118,7 +1128,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                     <select
                       value={noteEndAyah}
                       onChange={(e) => setNoteEndAyah(Number(e.target.value))}
-                      className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
+                      className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
                     >
                       {Array.from(
                         { length: selectedNoteSurahMeta.versesCount - noteStartAyah + 1 },
@@ -1137,7 +1147,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <select
                     value={noteRating}
                     onChange={(e) => setNoteRating(e.target.value as any)}
-                    className="w-full mt-1 rounded-2xl bg-background px-3.5 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
+                    className="w-full mt-1 rounded-2xl bg-background px-3.5 min-h-12 py-2.5 text-[13px] font-bold text-foreground focus:outline-none"
                   >
                     <option value="mumtaz">ممتاز (بدون أخطاء)</option>
                     <option value="jayyid_jiddan">جيد جداً (أخطاء بسيطة جداً)</option>
@@ -1162,13 +1172,13 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowHalqahNoteModal(false)}
-                    className="px-4 py-2.5 rounded-2xl text-[13px] font-bold text-muted-foreground hover:bg-secondary active:scale-95 transition cursor-pointer"
+                    className="px-4 min-h-12 py-2.5 rounded-2xl text-[13px] font-bold text-muted-foreground hover:bg-secondary active:scale-95 transition cursor-pointer"
                   >
                     إلغاء
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] cursor-pointer active:scale-95 transition"
+                    className="px-5 min-h-12 py-2.5 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-[13px] cursor-pointer active:scale-95 transition"
                   >
                     حفظ الملاحظة
                   </button>

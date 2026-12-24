@@ -155,7 +155,7 @@ export function ZekrCard({
             aria-label="حفظ في المفضلة"
             title="حفظ في المفضلة"
             className={cn(
-              'flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'flex size-12 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isFavorite
                 ? 'text-amber-500 bg-amber-500/10'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
@@ -169,7 +169,7 @@ export function ZekrCard({
             onClick={handleShare}
             aria-label="مشاركة الذكر"
             title="مشاركة الذكر"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-12 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Share2 size={16} />
           </button>
@@ -239,7 +239,7 @@ export function ZekrCard({
                 onReset(item.id);
               }}
               aria-label="إعادة تصفير هذا الذكر"
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex size-12 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="إعادة التصفير"
             >
               <RotateCcw size={14} />
@@ -261,7 +261,7 @@ export function ZekrCard({
             disabled={isFinished}
             aria-label={isFinished ? `اكتمل، ${targetCount} من ${targetCount}` : `عدّ الذكر، ${completedCount} من ${targetCount}`}
             className={cn(
-              'relative min-w-[76px] h-11 px-4 rounded-xl flex items-center justify-center gap-2 font-bold transition duration-150 select-none  active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:active:scale-100',
+              'relative min-w-[76px] min-h-12 px-4 rounded-xl flex items-center justify-center gap-2 font-bold transition duration-150 select-none  active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:active:scale-100',
               isFinished
                 ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 cursor-default'
                 : 'bg-primary text-primary-foreground hover:brightness-105 cursor-pointer'

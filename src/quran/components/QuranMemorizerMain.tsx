@@ -354,12 +354,12 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       const saved = localStorage.getItem('quran_memorization_marker_v1');
       if (saved) return JSON.parse(saved);
     } catch {}
-    const page = memorizationPlan ? memorizationPlan.currentPage : 575; // Default to Al-Muddaththir ص 575
+    const page = memorizationPlan ? memorizationPlan.currentPage : 1;
     const surah = SURAHS.find((s, idx) => {
       const nextS = SURAHS[idx + 1];
       const pageEnd = nextS ? nextS.pageStart - 1 : 604;
       return s.pageStart <= page && page <= pageEnd;
-    }) || SURAHS[73];
+    }) || SURAHS[0];
     return { surahNumber: surah.id, ayahNumber: 1, page };
   });
 
@@ -530,7 +530,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       if (targetMode === 'memorization') {
         const mSaved = localStorage.getItem('quran_memorization_marker_v1');
         const marker = mSaved ? JSON.parse(mSaved) : null;
-        targetPage = targetPage || marker?.page || (memorizationPlan ? memorizationPlan.currentPage : 575);
+        targetPage = targetPage || marker?.page || (memorizationPlan ? memorizationPlan.currentPage : 1);
         targetSurah = targetSurah || marker?.surahNumber;
         targetAyah = targetAyah || marker?.ayahNumber || 1;
       } else if (targetMode === 'reading') {

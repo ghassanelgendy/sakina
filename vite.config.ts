@@ -12,9 +12,9 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.svg', 'favicon-96x96.png', 'apple-touch-icon.png', 'data/*.gz', 'audio/*.mp3'],
       manifest: {
-        name: 'سكينة — القرآن والأذكار',
-        short_name: 'سكينة',
-        description: 'تطبيق لحفظ ومراجعة القرآن الكريم وقراءة الأذكار اليومية، يعمل بالكامل بدون إنترنت.',
+        name: 'حسن مآب — القرآن والأذان والأذكار',
+        short_name: 'حسن مآب',
+        description: 'قراءة القرآن وحفظه ومراجعته، ومواقيت الصلاة، والأذكار اليومية.',
         lang: 'ar',
         dir: 'rtl',
         start_url: '/',

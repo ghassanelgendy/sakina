@@ -1,28 +1,19 @@
-# سكينة (Sakina)
+# حسن مآب (Husn Maab)
 
-> سكينة هو تطبيق ويب إسلامي مجاني ومفتوح المصدر لقراءة القرآن الكريم وحفظه ومراجعته، وقراءة الأذكار اليومية مع سبحة إلكترونية — يعمل بالكامل بدون إنترنت (Offline-first PWA).
+> تطبيق مجاني بلا إعلانات لقراءة القرآن الكريم وحفظه ومراجعته، ومواقيت الصلاة والقبلة، والأذكار اليومية مع سبحة إلكترونية.
 
-Sakina (Arabic: سكينة, "tranquility") is a personal, open-source Islamic web application designed for fast, distraction-free reading, memorization (Hifdh), and daily remembrances (Azkar).
+Husn Maab (Arabic: حسن مآب, "a beautiful return", Quran 13:29) was previously called Sakina.
 
 - Website: https://sakina-lyart.vercel.app/
 - Source code: https://github.com/ghassanelgendy/sakina
-- License: Open Source
+- Privacy policy: https://sakina-lyart.vercel.app/privacy.html
 
-## الأقسام الرئيسية (Main Sections)
+## الأقسام (Sections)
 
-- [القرآن الكريم (Quran Reader)](https://sakina-lyart.vercel.app/quran): قراءة المصحف الشريف بالرسم العثماني برواية حفص عن عاصم، مرمز بالألوان للتجويد، مع تفسير الميسر، وإمكانية الاستماع لتلاوات صوتية من مشاهير القراء.
-- [الأذكار اليومية (Daily Azkar)](https://sakina-lyart.vercel.app/azkar): مكتبة شاملة لأذكار الصباح والمساء، أذكار النوم والاستيقاظ، وأذكار بعد الصلاة، مع عداد ذكي تفاعلي ووضع ملء الشاشة على الهاتف.
-- [صوتيات وبودكاست (Audio & Podcasts)](https://sakina-lyart.vercel.app/audio): مكتبة صوتية لتراث قراء الرعيل الأول (تسجيلات ومحافل نادرة للشيخ محمد صديق المنشاوي) وحلقات بودكاست ديني وخواطر إيمانية مع مشغل صوتي يدعم الخلفية والعمل دون إنترنت.
-- [أدوات الحفظ والختمة (Hifdh & Khatmah)](https://sakina-lyart.vercel.app/quran): خطة ختم القرآن، جدول التكرار المتباعد لتثبيت الحفظ، ووضع التسميع التفاعلي.
-- [السبحة الإلكترونية (Digital Tasbih)](https://sakina-lyart.vercel.app/azkar): عداد تسبيح رقمي مع ردود فعل لمسية وحفظ للإحصائيات.
+- [المصحف (Quran)](https://sakina-lyart.vercel.app/quran): الرسم العثماني برواية حفص، والتفسير الميسر، وتلاوات لعدد من القراء، وخطة الختمة والمراجعة بالتكرار المتباعد.
+- [الأذان (Prayer times)](https://sakina-lyart.vercel.app/athan): مواقيت الصلاة واتجاه القبلة.
+- [الأذكار (Azkar)](https://sakina-lyart.vercel.app/azkar): أذكار حصن المسلم مع عداد وسبحة إلكترونية.
 
-## المميزات التقنية (Technical Features)
+## دون إنترنت (Offline)
 
-- **Offline-First**: يعمل التطبيق بالكامل بدون اتصال بالإنترنت بعد الزيارة الأولى بفضل تقنية PWA وتخزين البيانات محلياً عبر IndexedDB.
-- **Privacy & Ad-Free**: مجاني 100%، بدون أي إعلانات أو تتبع تجاري، ولا يتطلب إنشاء حساب للاستفادة من كامل الميزات.
-- **Optional Cloud Sync**: مزامنة سحابية اختيارية عبر Supabase لمزامنة الخطط والمفضلات بين أجهزة المستخدم.
-
-## روابط إضافية (Optional)
-
-- [التوثيق الشامل (Full Documentation)](https://sakina-lyart.vercel.app/llms-full.txt): التفاصيل الكاملة للمشروع ومصادر البيانات المعيارية.
-- [المستودع البرمجي (GitHub Repository)](https://github.com/ghassanelgendy/sakina): الكود المصدري والمساهمة في المشروع.
+النص والتفسير والأذكار ومواقيت الصلاة تعمل دون إنترنت بعد أول تشغيل. التلاوات ونموذج متابعة التلاوة تحتاج إلى تنزيل.

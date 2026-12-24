@@ -5,7 +5,7 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Network } from '@capacitor/network';
 import { SplashScreen } from '@capacitor/splash-screen';
 
-/** android/app/src/main/java/app/sakina/quran/ShellPlugin.java */
+/** android/app/src/main/java/app/husnmaab/quran/ShellPlugin.java */
 const Shell = registerPlugin<{ setBackground(options: { color: string }): Promise<void> }>('Shell');
 
 export const isNativePlatform = () => Capacitor.isNativePlatform();

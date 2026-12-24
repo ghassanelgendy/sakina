@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { prefersReducedMotion } from '../../lib/motion';
+import { useGSAP } from '@gsap/react';
+import { animatePulse, prefersReducedMotion } from '../../lib/motion';
 
 interface QiblaCompassProps {
   qiblaDegrees: number;
@@ -24,6 +25,7 @@ type OrientationEventClass = typeof DeviceOrientationEvent & { requestPermission
 /** The dial turns with the phone; the needle sits on the dial at the qibla. Up is where the phone points. */
 export function QiblaCompass({ qiblaDegrees, locationLabel }: QiblaCompassProps) {
   const dialRef = useRef<SVGGElement | null>(null);
+  const compassRef = useRef<SVGSVGElement | null>(null);
   const headingRef = useRef<number | null>(null);
   const [live, setLive] = useState(false);
   const [aligned, setAligned] = useState(false);
@@ -64,6 +66,8 @@ export function QiblaCompass({ qiblaDegrees, locationLabel }: QiblaCompassProps)
     };
   }, [granted, qiblaDegrees]);
 
+  useGSAP(() => (aligned ? animatePulse(compassRef.current) : undefined), { dependencies: [aligned] });
+
   const askForSensor = async () => {
     const answer = await (DeviceOrientationEvent as OrientationEventClass).requestPermission?.().catch(() => 'denied');
     if (answer === 'granted') setGranted(true);
@@ -80,7 +84,7 @@ export function QiblaCompass({ qiblaDegrees, locationLabel }: QiblaCompassProps)
         </p>
       </div>
 
-      <svg viewBox="0 0 200 200" className="mx-auto block size-60" aria-hidden="true">
+      <svg ref={compassRef} viewBox="0 0 200 200" className="mx-auto block size-60" aria-hidden="true">
         <circle cx={CENTER} cy={CENTER} r="92" fill="var(--md-sys-color-surface-container)" />
         <g ref={dialRef}>
           {TICKS.map((at) => (

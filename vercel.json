@@ -6,7 +6,7 @@
       "destination": "https://tilawa.dev/v1/:path*"
     },
     {
-      "source": "/(quran|azkar|audio|auth|guide|about)",
+      "source": "/(quran|athan|azkar|auth|guide|about)",
       "destination": "/"
     }
   ],
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "source": "/(llms.txt|llms-full.txt)",
+      "source": "/llms.txt",
       "headers": [
         { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },

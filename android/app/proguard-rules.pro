@@ -8,7 +8,7 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class app.sakina.quran.** { *; }
+-keep class app.husnmaab.quran.** { *; }
 
 # Keep AndroidX SplashScreen & Notification receivers
 -keep class androidx.core.splashscreen.** { *; }

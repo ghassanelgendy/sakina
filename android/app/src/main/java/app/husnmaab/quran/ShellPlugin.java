@@ -1,4 +1,4 @@
-package app.sakina.quran;
+package app.husnmaab.quran;
 
 import android.graphics.Color;
 import com.getcapacitor.Plugin;

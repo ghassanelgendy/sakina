@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useCallback } from 'react';
 import {
   Bookmark,
   Check,
@@ -8,8 +8,6 @@ import {
   Info,
   RotateCcw,
   Share2,
-  Volume2,
-  VolumeX,
   Type,
   Smartphone,
   CircleDashed,
@@ -21,6 +19,8 @@ import { cn } from '../../lib/utils';
 import type { AzkarItem } from '../../types/azkar';
 import { useAzkarStore } from '../../stores/useAzkarStore';
 import { stripTashkeel } from '../../hooks/useAzkar';
+import { useGSAP } from '@gsap/react';
+import { animateCompletion, animateCount, animateList, animateSlide, moveRing } from '../../lib/motion';
 import { Sheet } from '../Sheet';
 import { chime, vibrate } from './feedback';
 
@@ -90,9 +90,14 @@ export function ZekrFocus({
   const [showSettingsSheet, setShowSettingsSheet] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
-  const [isPopping, setIsPopping] = useState(false);
-  const [isCompletedNow, setIsCompletedNow] = useState(false);
   const [ripples, setRipples] = useState<Ripple[]>([]);
+
+  const readingRef = useRef<HTMLDivElement | null>(null);
+  const countRef = useRef<HTMLSpanElement | null>(null);
+  const ringRef = useRef<SVGCircleElement | null>(null);
+  const doneRef = useRef<HTMLDivElement | null>(null);
+  const categoriesRef = useRef<HTMLDivElement | null>(null);
+  const shownItem = useRef<string | undefined>(undefined);
 
   const touch = useRef<{ x: number; y: number } | null>(null);
   const safeIndex = Math.min(index, Math.max(0, items.length - 1));
@@ -105,6 +110,19 @@ export function ZekrFocus({
   const target = item ? item.count : 1;
   const finished = current >= target;
   const pct = Math.min(1, current / target);
+
+  useGSAP(() => animateSlide(readingRef.current, slideDirection), { dependencies: [item?.id] });
+  useGSAP(
+    () => {
+      const sameItem = shownItem.current === item?.id;
+      shownItem.current = item?.id;
+      moveRing(ringRef.current, C * (1 - pct), sameItem);
+      if (sameItem && current > 0) animateCount(countRef.current);
+    },
+    { dependencies: [item?.id, current] },
+  );
+  useGSAP(() => animateCompletion(doneRef.current), { dependencies: [allDone] });
+  useGSAP(() => animateList(categoriesRef.current, 'button'), { dependencies: [showCategorySheet] });
 
   const go = useCallback(
     (i: number, dir?: 'next' | 'prev') => {
@@ -151,23 +169,14 @@ export function ZekrFocus({
         addRipple(clientX, clientY, e.currentTarget as HTMLElement);
       }
 
-      setIsPopping(true);
-      window.setTimeout(() => setIsPopping(false), 240);
-
       const next = current + 1;
       onIncrement(item.id, next);
 
       if (next >= item.count) {
-        setIsCompletedNow(true);
         if (hapticFeedback) vibrate([40, 60, 80]);
         if (soundEnabled) chime();
         if (autoAdvance) {
-          window.setTimeout(() => {
-            setIsCompletedNow(false);
-            advance();
-          }, 650);
-        } else {
-          window.setTimeout(() => setIsCompletedNow(false), 800);
+          window.setTimeout(advance, 650);
         }
       } else {
         if (hapticFeedback) vibrate(22);
@@ -244,7 +253,22 @@ export function ZekrFocus({
       </div>
 
       {/* Category List */}
-      <div className="mt-3 space-y-1.5">
+      <div ref={categoriesRef} className="mt-3 space-y-1.5">
+        {onToggleFavoritesOnly && !categorySearch && (
+          <button
+            type="button"
+            aria-pressed={showFavoritesOnly}
+            onClick={() => {
+              onToggleFavoritesOnly();
+              onIndexChange(0);
+              setShowCategorySheet(false);
+            }}
+            className="flex min-h-12 w-full items-center gap-2 rounded-xl bg-secondary/50 px-4 text-right text-sm font-semibold cursor-pointer"
+          >
+            <Bookmark size={18} className="text-[var(--md-sys-color-tertiary)]" fill={showFavoritesOnly ? 'currentColor' : 'none'} />
+            <span>{showFavoritesOnly ? 'العودة من المفضلة' : 'المفضلة'}</span>
+          </button>
+        )}
         {filteredCategories.map((cat) => {
           const isSelected = currentCategoryName === cat.name;
           return (
@@ -256,7 +280,7 @@ export function ZekrFocus({
                 setCategorySearch('');
               }}
               className={cn(
-                'flex w-full items-center justify-between rounded-xl px-4 py-3 text-right text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                'flex min-h-12 w-full items-center justify-between rounded-xl px-4 py-3 text-right text-sm font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 isSelected
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'bg-secondary/50 hover:bg-secondary text-foreground'
@@ -285,19 +309,29 @@ export function ZekrFocus({
   if (allDone) {
     return (
       <div
-        className="flex h-full min-h-[26rem] flex-col items-center justify-center gap-5 px-6 text-center animate-in fade-in duration-300"
+        ref={doneRef}
+        className="flex h-full min-h-[26rem] flex-col items-center justify-center gap-5 px-6 text-center"
         dir="rtl"
       >
-        <div className="relative flex size-20 items-center justify-center rounded-full bg-primary/15 text-primary animate-celebrate">
-          <Check size={38} strokeWidth={3} className="animate-float" />
+        <div className="relative flex size-32 items-center justify-center text-primary">
+          <svg viewBox="0 0 128 128" className="absolute inset-0" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <g key={i} transform={`rotate(${i * 45} 64 64)`}>
+                <rect data-done="point" x="60" y="6" width="8" height="8" rx="1.5" transform="rotate(45 64 10)" fill="var(--md-sys-color-tertiary)" />
+              </g>
+            ))}
+          </svg>
+          <div data-done="mark" className="flex size-20 items-center justify-center rounded-full bg-primary/15">
+            <Check size={38} strokeWidth={3} />
+          </div>
         </div>
-        <div className="space-y-1.5">
+        <div data-done="text" className="space-y-1.5">
           <h2 className="font-arabic-quran text-2xl sm:text-3xl font-bold text-foreground">تَقَبَّلَ اللَّهُ مِنْكَ</h2>
           <p className="text-sm text-muted-foreground">
             أتممت جميع أذكار {currentCategoryName ? `(${currentCategoryName})` : 'هذا القسم'} بنجاح ({items.length} ذكراً)
           </p>
         </div>
-        <div className="flex w-full max-w-xs flex-col gap-2 pt-1">
+        <div data-done="text" className="flex w-full max-w-xs flex-col gap-2 pt-1">
           {onNextCategory && (
             <button
               onClick={onNextCategory}
@@ -309,7 +343,7 @@ export function ZekrFocus({
           )}
           <button
             onClick={onRestartAll}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-secondary px-5 text-sm font-bold text-foreground transition-all duration-200 hover:bg-secondary/80 active:scale-95 cursor-pointer"
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-secondary px-5 text-sm font-bold text-foreground transition-all duration-200 hover:bg-secondary/80 active:scale-95 cursor-pointer"
           >
             <RotateCcw size={15} />
             <span>إعادة قراءة هذا القسم</span>
@@ -317,7 +351,7 @@ export function ZekrFocus({
           {onSelectCategory && (
             <button
               onClick={() => setShowCategorySheet(true)}
-              className="flex h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="flex h-12 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <Layers size={15} />
               <span>اختيار قسم آخر</span>
@@ -331,8 +365,18 @@ export function ZekrFocus({
 
   if (!item) {
     return (
-      <div className="flex h-full items-center justify-center p-6 text-center" dir="rtl">
-        <p className="text-muted-foreground">لا توجد أذكار لعرضها</p>
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center" dir="rtl">
+        <p className="leading-8 text-muted-foreground">
+          {showFavoritesOnly ? 'لم تحفظ أذكاراً في المفضلة بعد. اضغط على علامة الحفظ أعلى أي ذكر لتجده هنا.' : 'لا توجد أذكار لعرضها.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowCategorySheet(true)}
+          className="min-h-12 rounded-full bg-secondary px-6 text-sm font-bold cursor-pointer"
+        >
+          اختيار قسم
+        </button>
+        {categorySheet}
       </div>
     );
   }
@@ -345,7 +389,7 @@ export function ZekrFocus({
         <button
           type="button"
           onClick={() => setShowCategorySheet(true)}
-          className="flex items-center gap-1.5 rounded-full bg-secondary/80 hover:bg-secondary px-3 py-1 text-xs font-bold text-foreground transition-all active:scale-95 cursor-pointer border border-border/40 max-w-[190px] sm:max-w-xs truncate"
+          className="flex items-center gap-1.5 min-h-12 min-w-0 rounded-full bg-secondary px-4 text-sm font-bold text-foreground cursor-pointer sm:max-w-xs"
           aria-label="اختيار قسم الأذكار"
         >
           <span className="truncate">{showFavoritesOnly ? 'المفضلة' : currentCategoryName || item.category}</span>
@@ -360,28 +404,18 @@ export function ZekrFocus({
         </div>
 
         {/* Action icons */}
-        <div className="flex items-center gap-0.5">
+        <div className="flex shrink-0 items-center">
           {onOpenTasbih && (
             <button
               type="button"
               onClick={onOpenTasbih}
               aria-label="السبحة الإلكترونية"
               title="السبحة الإلكترونية"
-              className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
+              className="flex size-12 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
             >
-              <CircleDashed size={16} />
+              <CircleDashed size={20} />
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-label={soundEnabled ? 'كتم الصوت' : 'تفعيل صوت الإتمام'}
-            title={soundEnabled ? 'كتم الصوت' : 'تفعيل صوت الإتمام'}
-            className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
-          >
-            {soundEnabled ? <Volume2 size={16} className="text-primary" /> : <VolumeX size={16} />}
-          </button>
 
           <button
             type="button"
@@ -390,11 +424,11 @@ export function ZekrFocus({
             aria-label="حفظ في المفضلة"
             title="حفظ في المفضلة"
             className={cn(
-              'flex size-8 items-center justify-center rounded-full transition-all active:scale-90 cursor-pointer',
+              'flex size-12 items-center justify-center rounded-full transition-all active:scale-90 cursor-pointer',
               isFavorite(item.id) ? 'text-amber-500 bg-amber-500/15' : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
             )}
           >
-            <Bookmark size={16} fill={isFavorite(item.id) ? 'currentColor' : 'none'} className={isFavorite(item.id) ? 'animate-celebrate' : ''} />
+            <Bookmark size={20} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
           </button>
 
           <button
@@ -402,60 +436,43 @@ export function ZekrFocus({
             onClick={() => setShowSettingsSheet(true)}
             aria-label="إعدادات القراءة والخط"
             title="إعدادات القراءة والخط"
-            className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
+            className="flex size-12 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-90 cursor-pointer"
           >
-            <Settings2 size={16} />
+            <Settings2 size={20} />
           </button>
         </div>
       </div>
 
       {/* Segment progress bar at the top - thin line */}
-      <div className="shrink-0 px-3 py-0.5" role="tablist" aria-label="أذكار هذا القسم">
-        <div className="flex gap-1 overflow-x-hidden">
-          {items.map((it, i) => {
-            const isDone = (counts[it.id] || 0) >= it.count;
-            const isCurrent = i === safeIndex;
-            return (
-              <button
-                key={it.id}
-                role="tab"
-                aria-selected={isCurrent}
-                aria-label={`الذكر ${i + 1}${isDone ? ' (مكتمل)' : ''}`}
-                onClick={() => go(i)}
-                className="group flex h-3 flex-1 items-center cursor-pointer"
-              >
-                <span
-                  className={cn(
-                    'h-1 w-full rounded-full transition-all duration-300',
-                    isDone
-                      ? 'bg-primary'
-                      : isCurrent
-                      ? 'bg-foreground/80'
-                      : 'bg-secondary'
-                  )}
-                />
-              </button>
-            );
-          })}
-        </div>
+      <div
+        role="progressbar"
+        aria-label="ما أتممته من هذا القسم"
+        aria-valuemin={0}
+        aria-valuemax={items.length}
+        aria-valuenow={doneCount}
+        className="flex shrink-0 gap-1 overflow-hidden px-3 py-1.5"
+      >
+        {items.map((it, i) => (
+          <span
+            key={it.id}
+            className={cn(
+              'h-1 flex-1 rounded-full transition-colors duration-300',
+              (counts[it.id] || 0) >= it.count ? 'bg-primary' : i === safeIndex ? 'bg-foreground/80' : 'bg-secondary',
+            )}
+          />
+        ))}
       </div>
 
       {/* Main Thekr Reading Area - Takes MAXIMUM room */}
       <div
         key={item.id}
+        ref={readingRef}
         onClick={onCardClick}
         onTouchStart={(e) => {
           touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         }}
         onTouchEnd={onTouchEnd}
-        className={cn(
-          'relative flex flex-1 min-h-0 flex-col items-center justify-center px-4 py-1 sm:px-6 cursor-pointer overflow-hidden transition-all duration-200',
-          slideDirection === 'next'
-            ? 'animate-slide-in-right'
-            : slideDirection === 'prev'
-            ? 'animate-slide-in-left'
-            : 'animate-in fade-in duration-200'
-        )}
+        className="relative flex flex-1 min-h-0 flex-col items-center justify-center px-4 py-1 sm:px-6 cursor-pointer overflow-hidden"
       >
         {/* Ripple effects */}
         {ripples.map((r) => (
@@ -490,7 +507,7 @@ export function ZekrFocus({
                 type="button"
                 onClick={() => setShowDetails((v) => !v)}
                 aria-expanded={showDetails}
-                className="mx-auto flex h-7 items-center gap-1.5 rounded-full bg-secondary/60 hover:bg-secondary px-2.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                className="mx-auto flex min-h-12 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
               >
                 <Info size={12} className="text-primary" />
                 <span>الفضل والمصدر</span>
@@ -524,9 +541,9 @@ export function ZekrFocus({
             type="button"
             onClick={share}
             aria-label="مشاركة الذكر"
-            className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground/60 hover:text-foreground transition-colors cursor-pointer py-0.5 px-2 rounded-lg"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-xs text-muted-foreground cursor-pointer"
           >
-            <Share2 size={11} />
+            <Share2 size={14} />
             <span>مشاركة</span>
           </button>
         </div>
@@ -541,7 +558,7 @@ export function ZekrFocus({
             onClick={() => go(safeIndex - 1, 'prev')}
             disabled={safeIndex === 0}
             aria-label="الذكر السابق"
-            className="flex size-10 sm:size-11 items-center justify-center rounded-xl bg-secondary text-foreground disabled:opacity-20 transition-all duration-150 active:scale-90 cursor-pointer hover:bg-secondary/80"
+            className="flex size-12 items-center justify-center rounded-xl bg-secondary text-foreground disabled:opacity-20 transition-all duration-150 active:scale-90 cursor-pointer hover:bg-secondary/80"
           >
             <ChevronRight size={20} />
           </button>
@@ -558,6 +575,7 @@ export function ZekrFocus({
               <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90 pointer-events-none" aria-hidden>
                 <circle cx="50" cy="50" r={R} fill="none" strokeWidth="4.5" className="stroke-secondary/60" />
                 <circle
+                  ref={ringRef}
                   cx="50"
                   cy="50"
                   r={R}
@@ -566,10 +584,6 @@ export function ZekrFocus({
                   strokeLinecap="round"
                   className="stroke-primary"
                   strokeDasharray={C}
-                  strokeDashoffset={C * (1 - pct)}
-                  style={{
-                    transition: 'stroke-dashoffset 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                  }}
                 />
               </svg>
 
@@ -582,10 +596,8 @@ export function ZekrFocus({
               ) : (
                 <div className="flex flex-col items-center justify-center leading-none">
                   <span
-                    className={cn(
-                      'text-2xl sm:text-3xl font-black font-sans tabular-nums text-foreground select-none transition-transform',
-                      isPopping && 'animate-counter-pop text-primary'
-                    )}
+                    ref={countRef}
+                    className="text-2xl sm:text-3xl font-black font-sans tabular-nums text-foreground select-none"
                   >
                     {item.count - current}
                   </span>
@@ -597,18 +609,18 @@ export function ZekrFocus({
             </button>
 
             {/* Sub-label under counter: Reset or Tap hint */}
-            <div className="h-5 flex items-center justify-center">
+            <div className="flex h-12 items-center justify-center">
               {current > 0 ? (
                 <button
                   type="button"
                   onClick={() => onReset(item.id)}
-                  className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-95 px-2 py-0.5 rounded-full hover:bg-secondary"
+                  className="flex min-h-12 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-muted-foreground cursor-pointer"
                 >
-                  <RotateCcw size={10} />
+                  <RotateCcw size={14} />
                   <span>تصفير</span>
                 </button>
               ) : (
-                <span className="text-[10px] text-muted-foreground/60">
+                <span className="text-xs text-muted-foreground">
                   {finished ? '' : 'اضغط للعدّ'}
                 </span>
               )}
@@ -621,7 +633,7 @@ export function ZekrFocus({
             onClick={() => go(safeIndex + 1, 'next')}
             disabled={safeIndex >= items.length - 1}
             aria-label="الذكر التالي"
-            className="flex size-10 sm:size-11 items-center justify-center rounded-xl bg-secondary text-foreground disabled:opacity-20 transition-all duration-150 active:scale-90 cursor-pointer hover:bg-secondary/80"
+            className="flex size-12 items-center justify-center rounded-xl bg-secondary text-foreground disabled:opacity-20 transition-all duration-150 active:scale-90 cursor-pointer hover:bg-secondary/80"
           >
             <ChevronLeft size={20} />
           </button>
@@ -644,7 +656,7 @@ export function ZekrFocus({
                     key={sz}
                     onClick={() => setFontSize(sz)}
                     className={cn(
-                      'h-11 rounded-xl text-sm font-bold uppercase transition-all duration-150 cursor-pointer active:scale-95 border',
+                      'h-12 rounded-xl text-sm font-bold transition-all duration-150 cursor-pointer active:scale-95 border',
                       fontSize === sz
                         ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                         : 'bg-secondary/60 text-muted-foreground border-border hover:text-foreground'
@@ -706,6 +718,22 @@ export function ZekrFocus({
                 <span>الانتقال التلقائي عند اكتمال العدد</span>
                 <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
                   {autoAdvance ? 'مفعل' : 'معطل'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleSound}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl p-3.5 text-sm font-semibold transition-all cursor-pointer border',
+                  soundEnabled
+                    ? 'border-primary/40 bg-primary/10 text-primary'
+                    : 'border-border bg-secondary/40 text-foreground'
+                )}
+              >
+                <span>صوت عند إتمام الذكر</span>
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-secondary">
+                  {soundEnabled ? 'مفعل' : 'معطل'}
                 </span>
               </button>
             </div>

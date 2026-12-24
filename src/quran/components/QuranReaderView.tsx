@@ -1018,7 +1018,14 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     }
   };
 
+  const [showMicNotice, setShowMicNotice] = useState(false);
+
   const handleStartVoice = () => {
+    // Say why before Android shows its own microphone question
+    if (localStorage.getItem('sakina_mic_notice_v1') !== '1') {
+      setShowMicNotice(true);
+      return;
+    }
     setVoiceNoteSaved(false);
     if (isAudioPlaying) onPauseAudio?.();
     void tilawa.start();
@@ -1366,7 +1373,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerTab('surahs')}
-                  className={`py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`min-h-12 py-1.5 rounded-lg transition cursor-pointer ${
                     pickerTab === 'surahs' ? 'bg-card text-emerald-400 ' : 'text-muted-foreground'
                   }`}
                 >
@@ -1375,7 +1382,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerTab('juz')}
-                  className={`py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`min-h-12 py-1.5 rounded-lg transition cursor-pointer ${
                     pickerTab === 'juz' ? 'bg-card text-emerald-400 ' : 'text-muted-foreground'
                   }`}
                 >
@@ -1384,7 +1391,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPickerTab('page')}
-                  className={`py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`min-h-12 py-1.5 rounded-lg transition cursor-pointer ${
                     pickerTab === 'page' ? 'bg-card text-emerald-400 ' : 'text-muted-foreground'
                   }`}
                 >
@@ -1678,7 +1685,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                         onStartAyahChange(val);
                         if (val > endAyah) onEndAyahChange(val);
                       }}
-                      className="w-full h-9 bg-secondary text-xs font-bold rounded-xl px-2.5"
+                      className="w-full min-h-12 bg-secondary text-xs font-bold rounded-xl px-2.5"
                     >
                       {verses.map((a) => (
                         <option key={`start-${a.number}`} value={a.numberInSurah}>
@@ -1693,7 +1700,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                     <select
                       value={endAyah}
                       onChange={(e) => onEndAyahChange(Number(e.target.value))}
-                      className="w-full h-9 bg-secondary text-xs font-bold rounded-xl px-2.5"
+                      className="w-full min-h-12 bg-secondary text-xs font-bold rounded-xl px-2.5"
                     >
                       {verses.map((a) => (
                         <option
@@ -1720,7 +1727,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   onClick={() =>
                     onChangeRepeatSettings({ ...repeatSettings, blindMode: !repeatSettings.blindMode })
                   }
-                  className={`h-8 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                  className={`min-h-12 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
                     repeatSettings.blindMode
                       ? 'bg-primary text-primary-foreground border-primary '
                       : 'bg-secondary text-muted-foreground border-border'
@@ -1773,7 +1780,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handlePageChange(effectiveSurah.pageStart)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer transition"
+                    className="px-4 min-h-12 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer transition"
                   >
                     الانتقال لبداية سورة {effectiveSurah.name} (ص {effectiveSurah.pageStart})
                   </button>
@@ -2014,7 +2021,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                         showBookmarkToast(sMeta.name, target.numberInSurah);
                                       }
                                     }}
-                                    className="h-9 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
+                                    className="h-12 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
                                     title="حفظ الآية في دفتر علامات القرآن بالملاحظات"
                                   >
                                     <BookmarkPlus className="size-3" />
@@ -2032,7 +2039,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                         onSetMemorizationMarker(target.surahNumber, target.numberInSurah, target.page);
                                       }
                                     }}
-                                    className={`h-9 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                                    className={`h-12 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                                       memorizationMarker?.surahNumber === surahNumber && memorizationMarker?.ayahNumber === currentAyahIndex
                                         ? 'bg-amber-600 text-white '
                                         : 'text-amber-400 hover:bg-amber-500/15'
@@ -2053,7 +2060,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                         onSetReadingMarker(target.surahNumber, target.numberInSurah, target.page);
                                       }
                                     }}
-                                    className={`h-9 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                                    className={`h-12 px-3 rounded-full text-[13px] font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                                       readingMarker?.surahNumber === surahNumber && readingMarker?.ayahNumber === currentAyahIndex
                                         ? 'bg-primary text-primary-foreground '
                                         : 'text-primary hover:bg-primary/15'
@@ -2072,7 +2079,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                     e.stopPropagation();
                                     onMarkMemorized(surahNumber, currentAyahIndex, currentAyahIndex);
                                   }}
-                                  className={`h-9 px-3.5 rounded-full font-bold text-[13px] flex items-center gap-1 active:scale-95 cursor-pointer transition ${
+                                  className={`h-12 px-3.5 rounded-full font-bold text-[13px] flex items-center gap-1 active:scale-95 cursor-pointer transition ${
                                     getVerseMastery?.(surahNumber, currentAyahIndex)?.status === 'memorized'
                                       ? 'bg-amber-500 text-zinc-950'
                                       : 'bg-amber-500/12 hover:bg-amber-500/20 text-amber-400'
@@ -2139,7 +2146,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowSurahPicker(true)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-secondary/80 hover:bg-secondary text-xs font-bold text-foreground transition cursor-pointer active:scale-95"
+                            className="flex items-center gap-1.5 px-3 min-h-12 py-1.5 rounded-xl bg-secondary/80 hover:bg-secondary text-xs font-bold text-foreground transition cursor-pointer active:scale-95"
                             title={`سورة ${effectiveSurah.name} (ص ${activePage})`}
                           >
                             <Book className="size-4 text-emerald-400" />
@@ -2211,7 +2218,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowTajweed(!showTajweed)}
-                            className={`h-8 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+                            className={`min-h-12 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
                               showTajweed
                                 ? 'bg-emerald-600 text-white border-emerald-500 '
                                 : 'bg-secondary/70 text-muted-foreground border-border hover:bg-secondary'
@@ -2226,7 +2233,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowTranslation(!showTranslation)}
-                            className={`h-8 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
+                            className={`min-h-12 px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
                               showTranslation
                                 ? 'bg-amber-600 text-white border-amber-500 '
                                 : 'bg-secondary/70 text-muted-foreground border-border hover:bg-secondary'
@@ -2241,7 +2248,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setIsFullscreen(false)}
-                            className="h-8 px-3 rounded-xl bg-red-600/90 hover:bg-red-600 text-white font-bold text-xs flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
+                            className="min-h-12 px-3 rounded-xl bg-red-600/90 hover:bg-red-600 text-white font-bold text-xs flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
                             title="إلغاء وضع ملء الشاشة (Esc)"
                           >
                             <Minimize2 className="size-3.5" />
@@ -2426,7 +2433,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                             showBookmarkToast(sMeta.name, target.numberInSurah);
                                           }
                                         }}
-                                        className="px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
+                                        className="px-2.5 min-h-12 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer text-amber-400 hover:bg-amber-500/15"
                                         title="حفظ الآية في دفتر علامات القرآن بالملاحظات"
                                       >
                                         <BookmarkPlus className="size-3.5" />
@@ -2444,7 +2451,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                             onSetMemorizationMarker(target.surahNumber, target.numberInSurah, target.page);
                                           }
                                         }}
-                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                                        className={`px-2.5 min-h-12 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                                           memorizationMarker?.surahNumber === surahNumber && memorizationMarker?.ayahNumber === currentAyahIndex
                                             ? 'bg-amber-600 text-white '
                                             : 'text-amber-400 hover:bg-amber-500/15'
@@ -2465,7 +2472,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                             onSetReadingMarker(target.surahNumber, target.numberInSurah, target.page);
                                           }
                                         }}
-                                        className={`px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
+                                        className={`px-2.5 min-h-12 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 active:scale-95 cursor-pointer ${
                                           readingMarker?.surahNumber === surahNumber && readingMarker?.ayahNumber === currentAyahIndex
                                             ? 'bg-primary text-primary-foreground '
                                             : 'text-primary hover:bg-primary/15'
@@ -2484,7 +2491,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                                         e.stopPropagation();
                                         onMarkMemorized(surahNumber, currentAyahIndex, currentAyahIndex);
                                       }}
-                                      className={`px-3 py-1.5 rounded-xl font-bold border text-xs flex items-center gap-1.5 active:scale-95 cursor-pointer transition ${
+                                      className={`px-3 min-h-12 py-1.5 rounded-xl font-bold border text-xs flex items-center gap-1.5 active:scale-95 cursor-pointer transition ${
                                         getVerseMastery?.(surahNumber, currentAyahIndex)?.status === 'memorized'
                                           ? 'bg-amber-500 text-zinc-950'
                                           : 'bg-amber-500/12 hover:bg-amber-500/20 text-amber-400'
@@ -2545,7 +2552,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowSurahPicker(true)}
-                            className="px-2 py-1 rounded-xl bg-secondary/80 flex items-center gap-0.5 text-xs font-bold cursor-pointer active:scale-95 text-amber-400 shrink-0"
+                            className="px-2 min-h-12 py-1 rounded-xl bg-secondary/80 flex items-center gap-0.5 text-xs font-bold cursor-pointer active:scale-95 text-amber-400 shrink-0"
                             title="فهرس السور والصفحات"
                           >
                             <span className="tabular-nums">ص {activePage}</span>
@@ -2580,7 +2587,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                             <button
                               type="button"
                               onClick={onTogglePlayPause}
-                              className="size-8 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer active:scale-90 transition shrink-0"
+                              className="size-12 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center cursor-pointer active:scale-90 transition shrink-0"
                               title={isAudioPlaying ? 'إيقاف مؤقت' : 'تشغيل التلاوة'}
                             >
                               {isAudioPlaying ? <Pause className="size-3.5 fill-white" /> : <Play className="size-3.5 fill-white translate-x-[-1px]" />}
@@ -2880,6 +2887,31 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           </div>,
           document.body
         )}
+
+      {showMicNotice && (
+        <Sheet title="التلاوة المباشرة" onClose={() => setShowMicNotice(false)}>
+          <div className="space-y-4 text-sm leading-7">
+            <p>
+              يستمع التطبيق إلى تلاوتك عبر الميكروفون ليتابع موضعك في الصفحة وينبهك إلى الأخطاء. يُعالج الصوت على جهازك، ولا
+              يُسجَّل ولا يُرسل.
+            </p>
+            <p className="text-muted-foreground">
+              يحتاج أول استخدام إلى الإنترنت لتنزيل نموذج المتابعة. التنبيهات آلية وقد تخطئ، ولا تغني عن القراءة على شيخ.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem('sakina_mic_notice_v1', '1');
+                setShowMicNotice(false);
+                handleStartVoice();
+              }}
+              className="min-h-12 w-full rounded-full bg-primary px-6 font-bold text-primary-foreground cursor-pointer"
+            >
+              متابعة
+            </button>
+          </div>
+        </Sheet>
+      )}
 
       <QuranDownloadHub
         open={showDownloadHub}

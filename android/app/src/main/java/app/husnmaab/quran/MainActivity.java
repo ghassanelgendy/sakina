@@ -1,4 +1,4 @@
-package app.sakina.quran;
+package app.husnmaab.quran;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
@@ -9,7 +9,6 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AthanPlugin.class);
-        registerPlugin(PlayerPlugin.class);
         registerPlugin(ShellPlugin.class);
         registerPlugin(PlacePlugin.class);
         EdgeToEdge.enable(this);
